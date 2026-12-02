@@ -1,3 +1,160 @@
-# regras-de-negocio
+# Regras de negócio
 
-> Esqueleto (Fase 1). Conteúdo entra nas próximas fases.
+> ⚠️ **Alíquotas ilustrativas.** ICMS, PIS e COFINS aqui são simplificados para fins didáticos.
+> Valores ilustrativos, não use como referência fiscal.
+
+Este é o contrato da camada GOLD (`SVBR_DEMO.GOLD.FATO_VENDAS`). A Semantic View só expõe o que
+está aqui. Se uma pergunta em português dá um número diferente disso, quem está errado é o
+modelo, não a regra.
+
+## As métricas
+
+| Métrica | Definição | Coluna na GOLD |
+|---|---|---|
+| Receita bruta | Σ quantidade × preço unitário praticado, **só notas emitidas** | `RECEITA_BRUTA` |
+| Descontos | Desconto concedido no item | `VALOR_DESCONTO` |
+| Devoluções | Quantidade devolvida × (preço unitário − desconto unitário) | `VALOR_DEVOLUCAO` |
+| Base dos impostos | Receita bruta − descontos − devoluções | `BASE_IMPOSTOS` |
+| Impostos sobre venda | Base × (ICMS da UF de destino + PIS + COFINS), arredondado item a item | `VALOR_IMPOSTOS` |
+| Deduções | Descontos + devoluções + impostos sobre venda | `DEDUCOES` |
+| **Receita líquida** | Receita bruta − deduções | `RECEITA_LIQUIDA` |
+| CMV | (quantidade − quantidade devolvida) × custo unitário | `CMV` |
+| Margem bruta | Receita líquida − CMV | `MARGEM_BRUTA` |
+| Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
+
+Convenções que a Semantic View vai assumir:
+
+- "Receita", "faturamento" e "venda" sem qualificador = **receita líquida**.
+- Sem período na pergunta = **últimos 12 meses com dados** (até a última data de emissão da base).
+  Os dados sintéticos vão de 01/01/2024 a 31/12/2025 e não andam com o relógio, então "últimos 12
+  meses" contado a partir de hoje daria vazio.
+
+## Alíquotas ilustrativas
+
+A Loja Exemplo fatura tudo a partir de um CD em SP. O ICMS depende da UF de destino:
+
+| Destino | ICMS ilustrativo |
+|---|---|
+| SP (operação interna) | 18% |
+| Sul e Sudeste, exceto ES | 12% |
+| Norte, Nordeste, Centro-Oeste e ES | 7% |
+
+PIS 1,65% e COFINS 7,6% (regime não cumulativo simplificado). Ficam de fora, de propósito: DIFAL,
+FCP, substituição tributária, ICMS "por dentro", benefícios fiscais, crédito de impostos na
+devolução. Valores ilustrativos, não use como referência fiscal.
+
+## Casos de borda
+
+- **Nota cancelada** (~2% das notas): continua na GOLD, para dar pra contar, mas todas as medidas de
+  receita, imposto e custo ficam zeradas. O valor que teria sido faturado vai para `VALOR_CANCELADO`.
+- **Devolução**: conta na **data da venda original** (`DATA_EMISSAO`), não na data da devolução.
+  É uma simplificação: na contabilidade real ela costuma entrar no mês em que acontece.
+- **Devolução com desconto**: devolve-se o que o cliente pagou. Se o item teve desconto, o valor
+  devolvido é líquido do desconto proporcional.
+- **Arredondamento**: impostos são calculados e arredondados a 2 casas **por item**. Somar por nota
+  ou por mês pode dar centavos de diferença em relação a aplicar a alíquota no total.
+
+## Exemplo numérico: uma nota, à mão
+
+Nota hipotética (não é uma linha da base), emitida para um cliente na Bahia (ICMS ilustrativo 7%).
+
+| Item | Qtd | Preço unit. | Bruta | Desconto | Devolvido | Custo unit. |
+|---|---:|---:|---:|---:|---:|---:|
+| Air fryer | 2 | 499,90 | 999,80 | 99,98 | 1 un. | 290,00 |
+| Jogo de cama | 1 | 189,90 | 189,90 | 0,00 | — | 85,00 |
+| **Total** | | | **1.189,70** | **99,98** | | |
+
+**1. Devolução** (item 1): desconto unitário = 99,98 ÷ 2 = 49,99, então
+1 × (499,90 − 49,99) = **449,91**.
+
+**2. Base dos impostos**
+- Item 1: 999,80 − 99,98 − 449,91 = 449,91
+- Item 2: 189,90 − 0 − 0 = 189,90
+
+**3. Impostos** (arredondados por item)
+
+| | ICMS 7% | PIS 1,65% | COFINS 7,6% | Total |
+|---|---:|---:|---:|---:|
+| Item 1 (base 449,91) | 31,49 | 7,42 | 34,19 | 73,10 |
+| Item 2 (base 189,90) | 13,29 | 3,13 | 14,43 | 30,85 |
+| **Nota** | | | | **103,95** |
+
+**4. Fechamento da nota**
+
+| | R$ |
+|---|---:|
+| Receita bruta | 1.189,70 |
+| (−) Descontos | 99,98 |
+| (−) Devoluções | 449,91 |
+| (−) Impostos sobre venda | 103,95 |
+| = Deduções | 653,84 |
+| **Receita líquida** | **535,86** |
+| (−) CMV: (2 − 1) × 290,00 + 1 × 85,00 | 375,00 |
+| **Margem bruta** | **160,86** |
+
+Se essa fosse a única nota do período, o ticket médio seria 535,86. Se ela tivesse sido
+**cancelada**, receita bruta, deduções, líquida e margem seriam todas zero, e `VALOR_CANCELADO`
+seria 1.189,70.
+
+Repare no tamanho da diferença: alguém que pergunta "qual o faturamento?" e recebe a soma de
+quantidade × preço vê 1.189,70. A receita líquida é 535,86, menos da metade. É esse tipo de erro
+que a Semantic View existe para evitar.
+
+## Como conferir na sua conta
+
+Depois de rodar `00` → `02`, estas consultas fecham a regra com os dados reais.
+
+**Volumes** (o fim do `01_dados_sinteticos.sql` já mostra): 27 UFs, 731 dias, 3.000 clientes,
+255 produtos e 15.000 notas são exatos. Itens ficam em torno de 52 mil e devoluções em torno de
+2 mil. Os números exatos dependem só da semente, então serão iguais em qualquer conta.
+
+**Identidades da regra** (o fim do `02_pipeline.sql` já roda): `DIF_LIQUIDA` e `DIF_DEDUCOES`
+precisam dar zero; notas canceladas perto de 2%; devoluções entre 3% e 5% da receita bruta.
+
+**Uma nota real, recalculada fora da GOLD**: pega a primeira nota com desconto e devolução e
+refaz a conta direto da RAW, com as mesmas fórmulas deste documento. As duas colunas de receita
+líquida têm que ser iguais.
+
+```sql
+USE ROLE SVBR_ROLE;
+USE WAREHOUSE SVBR_WH;
+
+WITH nota AS (
+    SELECT MIN(nota_id) AS nota_id
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS
+    WHERE nota_emitida AND valor_desconto > 0 AND quantidade_devolvida > 0
+),
+
+manual AS (
+    SELECT
+        i.item_id,
+        i.quantidade * i.preco_unitario AS bruta,
+        i.valor_desconto AS desconto,
+        ROUND(COALESCE(d.quantidade_devolvida, 0) * (i.preco_unitario - i.valor_desconto / i.quantidade), 2)
+            AS devolucao,
+        u.aliquota_icms
+    FROM SVBR_DEMO.RAW.ITENS_NOTA AS i
+    INNER JOIN nota ON i.nota_id = nota.nota_id
+    INNER JOIN SVBR_DEMO.RAW.NOTAS_FISCAIS AS n ON i.nota_id = n.nota_id
+    INNER JOIN SVBR_DEMO.RAW.UFS AS u ON n.uf_destino = u.uf
+    LEFT JOIN SVBR_DEMO.RAW.DEVOLUCOES AS d ON i.item_id = d.item_id
+)
+
+SELECT
+    m.item_id,
+    m.bruta,
+    m.desconto,
+    m.devolucao,
+    m.aliquota_icms,
+    (m.bruta - m.desconto - m.devolucao)
+    - ROUND((m.bruta - m.desconto - m.devolucao) * m.aliquota_icms, 2)
+    - ROUND((m.bruta - m.desconto - m.devolucao) * 0.0165, 2)
+    - ROUND((m.bruta - m.desconto - m.devolucao) * 0.076, 2) AS liquida_manual,
+    f.receita_liquida AS liquida_gold
+FROM manual AS m
+INNER JOIN SVBR_DEMO.GOLD.FATO_VENDAS AS f ON m.item_id = f.item_id
+ORDER BY m.item_id;
+```
+
+Quer fazer à mão de verdade? Copie as colunas `bruta`, `desconto`, `devolucao` e `aliquota_icms`
+de um item e siga os passos 1 a 4 do exemplo acima.

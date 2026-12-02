@@ -5,6 +5,11 @@ dialect = snowflake
 # Sem Jinja: os scripts rodam direto numa Workspace do Snowsight.
 templater = raw
 max_line_length = 120
+# O gerador de dados passa de 20 KB; o limite padrão pularia o arquivo.
+large_file_skip_byte_limit = 60000
+# Convenção do kit: objetos (tabelas, schemas) em MAIÚSCULAS e colunas em
+# minúsculas, como nos exemplos da doc da Snowflake. CP02 exigiria um só padrão.
+exclude_rules = CP02
 # Arquivos que contenham sintaxe recente que o parser ainda não conhece
 # (ex.: CREATE SEMANTIC VIEW, CREATE AGENT) serão tratados na Fase 3/4,
 # com a exclusão documentada aqui e no CLAUDE.md.

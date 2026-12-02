@@ -49,7 +49,21 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
 - Margem bruta = receita líquida − CMV.
 - Ticket médio = receita líquida ÷ nº de notas emitidas.
 - "Receita", "faturamento" e "venda" sem qualificador = receita líquida.
-- Sem período informado = últimos 12 meses.
+- Sem período informado = últimos 12 meses **com dados** (a base vai de 2024-01-01 a 2025-12-31 e
+  não anda com o relógio).
+- Impostos: base = bruta − descontos − devoluções; ICMS pela UF de destino + PIS 1,65% + COFINS 7,6%,
+  arredondados por item. Devolução conta na data da venda original. Notas canceladas ficam na GOLD
+  com medidas zeradas e o valor em `VALOR_CANCELADO`.
+
+## Decisões de implementação
+
+- Sorteios determinísticos via `MD5_NUMBER_LOWER64(semente|campo|id)` (UDFs `RAW.SORTEIO` e
+  `RAW.SORTEIO_INTEIRO`). Não usar `RANDOM(seed)`: a doc diz que ele não repete valores entre
+  execuções. Pesos de sorteio são inteiros para não depender da ordem de soma em ponto flutuante.
+- `GENERATOR(ROWCOUNT => ...)` só aceita constante: gera um teto fixo e filtra pela variável.
+- Change tracking ligado explicitamente nas tabelas RAW (`ALTER TABLE ... SET CHANGE_TRACKING`).
+- Dynamic Tables: SILVER com `TARGET_LAG = DOWNSTREAM`, GOLD com `'1 day'`, `REFRESH_MODE = AUTO`.
+- Coluna de data do calendário é `DATA_CALENDARIO` (`data` é palavra reservada para o SQLFluff).
 
 ## Verified queries × avaliação
 
@@ -64,6 +78,8 @@ sqlfluff lint sql/
 ```
 
 Config em `.sqlfluff` (dialeto `snowflake`, templater `raw`, palavras-chave em maiúsculas).
+CP02 está desligada: objetos em MAIÚSCULAS, colunas em minúsculas. Sintaxe válida que o parser do
+SQLFluff ainda não conhece leva `-- noqa: PRS` na linha (ex.: `GRANT USE AI FUNCTIONS`, `SHOW DYNAMIC TABLES`).
 O CI (`.github/workflows/lint.yml`) roda o mesmo comando, sem credenciais Snowflake.
 
 ## Marcadores no README
