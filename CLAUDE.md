@@ -24,8 +24,8 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
    alíquota repete: "valores ilustrativos, não use como referência fiscal".
 5. **Custo baixo.** Warehouse X-SMALL, `AUTO_SUSPEND = 60`, tudo dentro do database `SVBR_DEMO`.
    `sql/99_cleanup.sql` derruba tudo.
-6. **Nunca rodar nada na conta Snowflake do autor nem fazer push sem perguntar.** Commits locais
-   podem, um por fase.
+6. **Nunca rodar nada na conta Snowflake do autor.** O repo no GitHub é privado até o autor decidir
+   abrir. Push para ele foi autorizado (02/12/2026); mudanças novas entram por PR, uma feature por PR.
 
 ## Estrutura
 
@@ -79,7 +79,13 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
 - Nomes: GOLD usa `vl_`/`qt_` nas medidas; a Semantic View usa nomes de negócio. Não criar expressão
   semântica com o mesmo nome de uma coluna física que outra expressão usa (a referência resolve para
   a expressão semântica).
-- `03` tem `-- noqa: disable=all` / `enable=all` em volta do CREATE SEMANTIC VIEW (SQLFluff não parseia).
+- `03` e `06` têm `-- noqa: disable=all` / `enable=all` em volta do CREATE SEMANTIC VIEW e do CREATE
+  AGENT (SQLFluff não parseia).
+- Avaliação: o `05` lê os resultados com `SNOWFLAKE.LOCAL.GET_ANALYST_AI_EVALUATION_DATA` e cruza com
+  `SVBR_DEMO.EVAL.PERGUNTAS` (gerada) para dar acurácia por tipo. `RESULTADOS.md` só leva número real.
+- Agente: `SVBR_DEMO.SEMANTIC.AGENTE_VENDAS_BR`. CoWork usa o objeto
+  `SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT` (`ALTER SNOWFLAKE INTELLIGENCE ... ADD AGENT`); o schema
+  `SNOWFLAKE_INTELLIGENCE.AGENTS` está depreciado.
 
 ## Lint
 

@@ -1,4 +1,83 @@
 # Resultados da avaliação
 
-> Esqueleto (Fase 1). O modelo de tabela entra na Fase 4. Nenhum número aqui é inventado:
-> tudo vem de uma rodada real de `sql/05_avaliacao.sql`.
+> **Nenhum número aqui é inventado.** Esta página é um modelo: os campos vazios são preenchidos
+> com a saída real do `sql/05_avaliacao.sql`. Enquanto estiverem vazios, o kit ainda não foi avaliado.
+
+## Como gerar
+
+1. Rode `sql/00` → `sql/04` (ver [README](../README.md#quickstart-em-15-minutos)).
+2. Suba `eval/analyst_evaluation_config.yaml` para `@SVBR_DEMO.EVAL.CONFIG_AVALIACAO` (instruções no `05`).
+3. Rode o `sql/05_avaliacao.sql` até o STATUS ficar `COMPLETED`.
+4. Cole aqui o resultado das duas consultas do fim do `05`.
+
+## Rodada
+
+| Campo | Valor |
+|---|---|
+| Rodada (`run_name`) | |
+| Data | |
+| Versão do kit (tag) | |
+| Métrica / versão do juiz | `sql_correctness` v3 |
+| Região da conta / cross-region | |
+| Verified queries de guia na view | 12 |
+| Perguntas avaliadas | 25 |
+
+## Acurácia geral
+
+| | Perguntas | Acertos | Acurácia |
+|---|---:|---:|---:|
+| **Total** | 25 | | |
+
+## Acurácia por tipo de pergunta
+
+| Tipo | O que testa | Perguntas | Acertos | Acurácia |
+|---|---|---:|---:|---:|
+| direta | métrica e período explícitos | 6 | | |
+| sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
+| armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 6 | | |
+| ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
+
+## Perguntas que falharam
+
+Para cada uma: o SQL que o Analyst gerou, o que o juiz explicou e o que vai ser mudado na
+Semantic View (sinônimo, comentário, instrução ou verified query de guia).
+
+| ID | Tipo | Pergunta | O que deu errado | Correção |
+|---|---|---|---|---|
+| | | | | |
+
+## Pergunta a pergunta
+
+| ID | Tipo | Pergunta | Nota | Observação |
+|---|---|---|---:|---|
+| `aval_01` | direta | Qual foi a receita líquida em 2025? | | |
+| `aval_02` | direta | Qual foi a receita bruta em 2025? | | |
+| `aval_03` | direta | Qual foi a margem bruta em 2025? | | |
+| `aval_04` | direta | Quantas notas fiscais foram emitidas em 2025? | | |
+| `aval_05` | direta | Qual foi o ticket médio em 2025? | | |
+| `aval_06` | direta | Qual foi a receita líquida em dezembro de 2025? | | |
+| `aval_07` | sinonimo | Qual foi o faturamento líquido em 2025? | | |
+| `aval_08` | sinonimo | Quanto vendemos em SP no último trimestre? | | |
+| `aval_09` | sinonimo | Qual o faturamento do estado do Rio de Janeiro em 2025? | | |
+| `aval_10` | sinonimo | Qual foi a venda líquida no marketplace em 2025? | | |
+| `aval_11` | sinonimo | Qual foi o lucro bruto por canal em 2025? | | |
+| `aval_12` | sinonimo | Quantos pedidos tivemos no e-commerce em 2025? | | |
+| `aval_13` | sinonimo | Qual foi a receita em novembro de 2025? | | |
+| `aval_14` | armadilha | Qual a diferença entre a receita bruta e a receita líquida em 2025? | | |
+| `aval_15` | armadilha | Quanto deixamos de faturar com notas canceladas em 2025? | | |
+| `aval_16` | armadilha | Qual foi o valor total de devoluções em 2025? | | |
+| `aval_17` | armadilha | Quanto pagamos de ICMS em 2025? | | |
+| `aval_18` | armadilha | Quantas notas foram canceladas em 2025? | | |
+| `aval_19` | armadilha | Qual foi o total de descontos concedidos em 2025? | | |
+| `aval_20` | ranking_comparacao | Quais as top 5 categorias por margem no Nordeste em 2025? | | |
+| `aval_21` | ranking_comparacao | Quais os 5 estados com maior receita líquida em 2025? | | |
+| `aval_22` | ranking_comparacao | Quanto a receita líquida cresceu de 2024 para 2025, em percentual? | | |
+| `aval_23` | ranking_comparacao | Qual canal teve a maior taxa de devolução em 2025? | | |
+| `aval_24` | ranking_comparacao | Qual mês de 2025 teve a maior receita líquida? | | |
+| `aval_25` | ranking_comparacao | Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025. | | |
+
+## Histórico
+
+| Rodada | Data | Mudança na Semantic View | Acurácia |
+|---|---|---|---:|
+| | | primeira rodada | |

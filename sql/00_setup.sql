@@ -13,6 +13,7 @@
 --   https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-privileges-and-access
 --   https://docs.snowflake.com/en/user-guide/snowflake-cortex/cross-region-inference
 --   https://docs.snowflake.com/en/user-guide/dynamic-tables-privileges
+--   https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 -- =============================================================================
 
 USE ROLE ACCOUNTADMIN;
@@ -58,6 +59,12 @@ GRANT CREATE DATABASE ON ACCOUNT TO ROLE SVBR_ROLE;
 -- PUBLIC por padrão; o grant explícito só deixa a dependência visível.
 GRANT USE AI FUNCTIONS ON ACCOUNT TO ROLE SVBR_ROLE; -- noqa: PRS
 GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE SVBR_ROLE; -- noqa: PRS
+
+-- A avaliação do Cortex Analyst (05_avaliacao.sql) roda com tasks da Snowflake.
+-- A doc exige EXECUTE TASK na conta, na MESMA role primária (tasks não
+-- enxergam roles secundárias). CREATE TASK, CREATE DATASET, SELECT e MONITOR
+-- a SVBR_ROLE já tem por ser dona do schema e da Semantic View.
+GRANT EXECUTE TASK ON ACCOUNT TO ROLE SVBR_ROLE;
 
 -- Opcional: se os modelos do Cortex não estiverem disponíveis na sua região,
 -- habilite a inferência cross-region (só ACCOUNTADMIN pode). Leia a doc antes:

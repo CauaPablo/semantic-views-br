@@ -9,11 +9,12 @@
 # A lista entre "verified_queries:" e o marcador de fim é GERADA por
 # eval/gerar_sql.py. Não edite à mão.
 #
-# Ajustes finais (stage, nome qualificado da view, privilégios) entram na Fase 4.
+# Sobe para @SVBR_DEMO.EVAL.CONFIG_AVALIACAO sem compressão (ver sql/05_avaliacao.sql).
 evaluation:
   analyst_params:
-    # TODO(verificar) na Fase 4: o exemplo da doc usa o nome simples da view;
-    # confirmar se aceita/precisa do nome qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR.
+    # TODO(verificar): o exemplo da doc usa o nome simples da view, e o 05 faz
+    # USE SCHEMA SVBR_DEMO.SEMANTIC antes do CALL. Se não achar, use o nome
+    # qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR.
     analyst_name: "VENDAS_BR"
     analyst_type: "SEMANTIC VIEW"
   source_metadata:

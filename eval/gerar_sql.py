@@ -14,6 +14,7 @@ O que faz:
      para as tabelas físicas da GOLD, para conferir as respostas no worksheet.
   3. Reescreve a lista de perguntas do eval/analyst_evaluation_config.yaml
      (só o grupo "avaliacao").
+  4. Reescreve a tabela de tipos de pergunta do sql/05_avaliacao.sql.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ PERGUNTAS = RAIZ / "eval" / "perguntas.yaml"
 SQL_03 = RAIZ / "sql" / "03_semantic_view.sql"
 SQL_04 = RAIZ / "sql" / "04_verified_queries.sql"
 CONFIG_EVAL = RAIZ / "eval" / "analyst_evaluation_config.yaml"
+SQL_05 = RAIZ / "sql" / "05_avaliacao.sql"
 
 INICIO = "-- >>> VERIFIED QUERIES (gerado por eval/gerar_sql.py a partir de eval/perguntas.yaml) >>>"
 FIM = "-- <<< VERIFIED QUERIES <<<"
@@ -127,6 +129,22 @@ def gerar_config(dados: dict) -> str:
     return antes + lista + depois
 
 
+def substituir_bloco(texto: str, inicio: str, fim: str, conteudo: str, arquivo: Path) -> str:
+    if inicio not in texto or fim not in texto:
+        sys.exit(f"Marcadores não encontrados em {arquivo}")
+    antes = texto[: texto.index(inicio) + len(inicio)]
+    depois = texto[texto.index(fim):]
+    return antes + "\n" + conteudo + "\n" + depois
+
+
+def bloco_perguntas_05(dados: dict) -> str:
+    linhas = [
+        f"    (\n        {literal(vq['id'])},\n        {literal(vq['tipo'])},\n        {literal(vq['pergunta'])}\n    )"
+        for vq in dados["avaliacao"]
+    ]
+    return ",\n".join(linhas)
+
+
 def main() -> None:
     dados = yaml.safe_load(PERGUNTAS.read_text(encoding="utf-8"))
     vqs = dados["guia"] + dados["avaliacao"]
@@ -147,6 +165,13 @@ def main() -> None:
 
     # O 04 passa pelo SQLFluff com a config do repo, para o lint do CI passar.
     SQL_04.write_text(sqlfluff.fix(gerar_04(dados), config_path=str(RAIZ / ".sqlfluff")), encoding="utf-8")
+
+    texto_05 = SQL_05.read_text(encoding="utf-8")
+    SQL_05.write_text(
+        substituir_bloco(texto_05, "    -- >>> PERGUNTAS (gerado por eval/gerar_sql.py) >>>",
+                         "    -- <<< PERGUNTAS <<<", bloco_perguntas_05(dados), SQL_05),
+        encoding="utf-8",
+    )
 
     if CONFIG_EVAL.exists():
         CONFIG_EVAL.write_text(gerar_config(dados), encoding="utf-8")
