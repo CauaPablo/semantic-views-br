@@ -1,0 +1,3 @@
+-- semantic-views-br | 01_dados_sinteticos.sql
+-- Geração de dados sintéticos com GENERATOR(), seed fixa e volumes configuráveis.
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 2.

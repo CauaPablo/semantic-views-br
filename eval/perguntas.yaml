@@ -1,0 +1,5 @@
+# semantic-views-br | 25 perguntas de avaliação em PT-BR com SQL esperado.
+# Status: esqueleto (Fase 1). As perguntas entram na Fase 3.
+# Regra: as perguntas daqui NÃO podem estar entre as verified queries da Semantic View
+# (uma verified query guia OU serve de gabarito, não as duas coisas).
+perguntas: []

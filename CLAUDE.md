@@ -1,0 +1,77 @@
+# CLAUDE.md — semantic-views-br
+
+Contexto para futuras sessões do Claude Code neste repositório.
+
+## O que é
+
+Kit open source (Apache 2.0) de Snowflake Semantic Views para métricas de vendas brasileiras.
+Dados 100% sintéticos, gerados por SQL. Alvo: alguém clona e roda `sql/00` → `sql/06` numa conta
+trial em ~15 minutos, e faz perguntas em português no Cortex Analyst, num Cortex Agent ou no
+Snowflake CoWork, recebendo a receita líquida certa.
+
+Autor: Cauã Pablo (GitHub `CauaPablo`). O repo é público e faz parte da renovação do programa
+Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de rodar.
+
+## Regras que não se quebram
+
+1. **Nada de dado real.** Nenhum nome de cliente, empresa ou projeto real em código, dados,
+   comentários ou commits. A empresa fictícia é a "Loja Exemplo".
+2. **Só recursos GA ou public preview.** Se estiver em preview, o README diz.
+3. **Não inventar sintaxe Snowflake.** Antes de escrever DDL ou chamada de função, conferir em
+   docs.snowflake.com e citar a URL num comentário no topo do arquivo SQL. Sem confirmação:
+   `-- TODO(verificar): ...` e avisar no resumo da fase.
+4. **Alíquotas são ilustrativas.** ICMS por UF, PIS e COFINS simplificados. Todo lugar que usa
+   alíquota repete: "valores ilustrativos, não use como referência fiscal".
+5. **Custo baixo.** Warehouse X-SMALL, `AUTO_SUSPEND = 60`, tudo dentro do database `SVBR_DEMO`.
+   `sql/99_cleanup.sql` derruba tudo.
+6. **Nunca rodar nada na conta Snowflake do autor nem fazer push sem perguntar.** Commits locais
+   podem, um por fase.
+
+## Estrutura
+
+- `sql/` — scripts numerados, rodados em ordem numa Workspace do Snowsight.
+  - `00_setup` role, warehouse, database `SVBR_DEMO`, schemas `RAW/SILVER/GOLD/SEMANTIC/EVAL`
+  - `01_dados_sinteticos` gerador com `GENERATOR()` e seed fixa
+  - `02_pipeline` Dynamic Tables RAW → SILVER → GOLD
+  - `03_semantic_view` `SVBR_DEMO.SEMANTIC.VENDAS_BR`
+  - `04_verified_queries` verified queries (ou dentro do 03, conforme a doc)
+  - `05_avaliacao` avaliação do Cortex Analyst
+  - `06_agente` Cortex Agent
+  - `99_cleanup`
+- `eval/` — 25 perguntas com SQL esperado, config da avaliação, `RESULTADOS.md` (só números reais).
+- `docs/` — arquitetura, regras de negócio, roteiros de vídeo, `assets/` (GIFs e thumbnails).
+
+## Regras de negócio (camada GOLD)
+
+- Receita bruta = Σ quantidade × preço unitário praticado, só notas `emitida`.
+- Deduções = impostos sobre venda (ICMS pela UF de destino, PIS, COFINS) + devoluções + descontos.
+- Receita líquida = receita bruta − deduções.
+- Margem bruta = receita líquida − CMV.
+- Ticket médio = receita líquida ÷ nº de notas emitidas.
+- "Receita", "faturamento" e "venda" sem qualificador = receita líquida.
+- Sem período informado = últimos 12 meses.
+
+## Verified queries × avaliação
+
+Uma verified query guia o Cortex Analyst **ou** serve de gabarito, nunca as duas coisas.
+Pelo menos 10 ficam na Semantic View; as 25 de `eval/perguntas.yaml` são diferentes delas.
+
+## Lint
+
+```bash
+pip install "sqlfluff==4.5.0"
+sqlfluff lint sql/
+```
+
+Config em `.sqlfluff` (dialeto `snowflake`, templater `raw`, palavras-chave em maiúsculas).
+O CI (`.github/workflows/lint.yml`) roda o mesmo comando, sem credenciais Snowflake.
+
+## Marcadores no README
+
+Espaços reservados de mídia usam comentários HTML fáceis de achar:
+`<!-- VIDEO_... -->` e `<!-- GIF_... -->`. Não remover sem colocar a mídia no lugar.
+
+## Tom
+
+Português direto, informal, de quem já pôs isso em produção. Sem linguagem de marketing.
+README em PT-BR com seção "English" no fim.

@@ -1,0 +1,3 @@
+-- semantic-views-br | 99_cleanup.sql
+-- Derruba tudo que o kit criou (database, warehouse, role).
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 2.

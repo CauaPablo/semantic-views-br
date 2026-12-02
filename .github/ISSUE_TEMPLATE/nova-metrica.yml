@@ -1,0 +1,46 @@
+name: Nova métrica
+description: Proponha uma métrica de negócio para a Semantic View VENDAS_BR
+title: "[métrica] "
+labels: ["nova-metrica"]
+body:
+  - type: input
+    id: nome
+    attributes:
+      label: Nome da métrica
+      placeholder: "ex.: taxa de recompra"
+    validations:
+      required: true
+  - type: textarea
+    id: definicao
+    attributes:
+      label: Definição de negócio
+      description: O que a métrica responde, em português claro.
+    validations:
+      required: true
+  - type: textarea
+    id: formula
+    attributes:
+      label: Fórmula
+      description: Em cima de quais colunas da camada GOLD. SQL é bem-vindo.
+      render: sql
+    validations:
+      required: true
+  - type: input
+    id: sinonimos
+    attributes:
+      label: Sinônimos em português
+      placeholder: "ex.: recompra, cliente recorrente, retenção"
+  - type: input
+    id: pergunta
+    attributes:
+      label: Uma pergunta de exemplo
+      placeholder: "ex.: qual foi a taxa de recompra em SP em 2025?"
+    validations:
+      required: true
+  - type: checkboxes
+    id: dados
+    attributes:
+      label: Confirmação
+      options:
+        - label: Não incluí nenhum dado, nome de cliente ou empresa real.
+          required: true

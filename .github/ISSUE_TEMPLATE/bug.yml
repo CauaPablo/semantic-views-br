@@ -1,0 +1,30 @@
+name: Bug
+description: Algo não rodou ou deu número errado
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: arquivo
+    attributes:
+      label: Arquivo
+      placeholder: "ex.: sql/03_semantic_view.sql"
+    validations:
+      required: true
+  - type: textarea
+    id: erro
+    attributes:
+      label: O que aconteceu
+      description: Mensagem de erro completa ou o número que veio errado (e o que você esperava).
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: "1. Rodei 00 a 02...\n2. ..."
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Edição da conta (trial, Standard, Enterprise), cloud e região. Não cole o identificador da sua conta.
+      placeholder: "ex.: trial Enterprise, AWS us-east-1"

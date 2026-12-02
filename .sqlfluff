@@ -1,0 +1,22 @@
+# Configuração do SQLFluff para o semantic-views-br.
+# Docs: https://docs.sqlfluff.com/en/stable/configuration/
+[sqlfluff]
+dialect = snowflake
+# Sem Jinja: os scripts rodam direto numa Workspace do Snowsight.
+templater = raw
+max_line_length = 120
+# Arquivos que contenham sintaxe recente que o parser ainda não conhece
+# (ex.: CREATE SEMANTIC VIEW, CREATE AGENT) serão tratados na Fase 3/4,
+# com a exclusão documentada aqui e no CLAUDE.md.
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = upper

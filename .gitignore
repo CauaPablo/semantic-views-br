@@ -1,0 +1,9 @@
+.DS_Store
+.venv/
+venv/
+__pycache__/
+# Nunca versionar credenciais
+.env
+*.p8
+connections.toml
+config.toml

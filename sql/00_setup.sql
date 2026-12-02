@@ -1,0 +1,3 @@
+-- semantic-views-br | 00_setup.sql
+-- Role, warehouse X-SMALL (AUTO_SUSPEND = 60), database SVBR_DEMO e schemas RAW/SILVER/GOLD/SEMANTIC/EVAL.
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 2.

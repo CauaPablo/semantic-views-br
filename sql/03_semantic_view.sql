@@ -1,0 +1,3 @@
+-- semantic-views-br | 03_semantic_view.sql
+-- Semantic View SVBR_DEMO.SEMANTIC.VENDAS_BR (tables, relationships, facts, dimensions, metrics).
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 3.

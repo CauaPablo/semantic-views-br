@@ -1,0 +1,3 @@
+-- semantic-views-br | 04_verified_queries.sql
+-- Verified queries que guiam o Cortex Analyst (ou dentro do 03, conforme a doc atual).
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 3.

@@ -1,0 +1,3 @@
+-- semantic-views-br | 02_pipeline.sql
+-- Dynamic Tables RAW -> SILVER -> GOLD com as regras de receita bruta, deduções e receita líquida.
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 2.

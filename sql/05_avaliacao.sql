@@ -1,0 +1,3 @@
+-- semantic-views-br | 05_avaliacao.sql
+-- Avaliação do Cortex Analyst: stage, EXECUTE_AI_EVALUATION, status e GET_ANALYST_AI_EVALUATION_DATA.
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 4.

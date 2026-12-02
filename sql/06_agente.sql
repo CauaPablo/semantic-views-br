@@ -1,0 +1,3 @@
+-- semantic-views-br | 06_agente.sql
+-- Cortex Agent com a ferramenta Cortex Analyst apontando para VENDAS_BR.
+-- Status: esqueleto (Fase 1). Conteúdo entra na Fase 4.
