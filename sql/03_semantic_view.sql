@@ -1,3 +1,702 @@
+-- =============================================================================
 -- semantic-views-br | 03_semantic_view.sql
--- Semantic View SVBR_DEMO.SEMANTIC.VENDAS_BR (tables, relationships, facts, dimensions, metrics).
--- Status: esqueleto (Fase 1). Conteúdo entra na Fase 3.
+-- Semantic View SVBR_DEMO.SEMANTIC.VENDAS_BR: a definição única de receita
+-- bruta, deduções, receita líquida e margem, com sinônimos em português,
+-- instruções personalizadas e as verified queries.
+--
+-- As verified queries ficam aqui dentro (cláusula AI_VERIFIED_QUERIES do
+-- CREATE SEMANTIC VIEW), não num arquivo separado. O bloco entre os marcadores
+-- ">>> VERIFIED QUERIES" e "<<< VERIFIED QUERIES" é GERADO a partir de
+-- eval/perguntas.yaml por eval/gerar_sql.py. Não edite à mão: edite o YAML e
+-- rode o gerador. O 04_verified_queries.sql traz o gabarito executável.
+--
+-- Alíquotas de ICMS, PIS e COFINS: valores ilustrativos, não use como
+-- referência fiscal.
+--
+-- Docs consultadas:
+--   https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view
+--   https://docs.snowflake.com/en/user-guide/views-semantic/overview
+--   https://docs.snowflake.com/en/user-guide/views-semantic/sql
+--   https://docs.snowflake.com/en/user-guide/views-semantic/validation-rules
+--   https://docs.snowflake.com/en/user-guide/views-semantic/custom-instructions
+--   https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
+--   https://docs.snowflake.com/en/user-guide/views-semantic/querying
+--   https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
+--
+-- TODO(verificar): pontos que a doc não mostra com exemplo e precisam do
+-- primeiro CREATE numa conta real:
+--   1. COUNT(DISTINCT IFF(...)) como expressão de métrica (a doc só exige
+--      "an aggregate function"; não há exemplo com COUNT DISTINCT).
+--   2. JOIN explícito entre tabelas lógicas (__vendas JOIN __ufs) no SQL das
+--      verified queries. A doc de VQ só mostra consulta numa tabela lógica.
+--   3. Aspas simples dentro do SQL das VQs escapadas como '' (regra geral de
+--      string literal do Snowflake; a doc de AI_VERIFIED_QUERIES não comenta).
+--   4. Dimensões com o mesmo nome em tabelas lógicas diferentes
+--      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
+--      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
+--
+-- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
+-- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
+-- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
+-- porque a doc diz que nesse caso a referência resolve para a expressão.
+-- =============================================================================
+
+USE ROLE SVBR_ROLE;
+USE WAREHOUSE SVBR_WH;
+
+-- O SQLFluff 4.5 ainda não conhece CREATE SEMANTIC VIEW: o lint fica desligado
+-- só neste comando (o noqa: enable=all logo depois do ponto e vírgula religa).
+-- noqa: disable=all
+CREATE OR REPLACE SEMANTIC VIEW SVBR_DEMO.SEMANTIC.VENDAS_BR
+
+TABLES (
+    vendas AS SVBR_DEMO.GOLD.FATO_VENDAS
+    PRIMARY KEY (item_id)
+    WITH SYNONYMS = ('itens vendidos', 'notas fiscais', 'vendas da Loja Exemplo')
+    COMMENT = 'Itens de nota fiscal da Loja Exemplo. Uma linha por item. Notas canceladas têm valores zerados.',
+
+    clientes AS SVBR_DEMO.GOLD.DIM_CLIENTE
+    PRIMARY KEY (cliente_id)
+    WITH SYNONYMS = ('compradores', 'consumidores')
+    COMMENT = 'Clientes fictícios, pessoa física ou jurídica.',
+
+    produtos AS SVBR_DEMO.GOLD.DIM_PRODUTO
+    PRIMARY KEY (produto_id)
+    WITH SYNONYMS = ('catálogo', 'mercadorias', 'itens do catálogo')
+    COMMENT = 'Catálogo de produtos com categoria e subcategoria.',
+
+    ufs AS SVBR_DEMO.GOLD.DIM_UF
+    PRIMARY KEY (uf)
+    WITH SYNONYMS = ('estados', 'unidades federativas', 'UF de destino')
+    COMMENT = 'UF de destino da nota fiscal, com região. É a UF do cliente e define o ICMS.',
+
+    calendario AS SVBR_DEMO.GOLD.DIM_CALENDARIO
+    PRIMARY KEY (data_calendario)
+    WITH SYNONYMS = ('datas', 'tempo', 'período')
+    COMMENT = 'Calendário em português de 2024-01-01 a 2025-12-31.'
+)
+
+RELATIONSHIPS (
+    vendas_para_clientes AS vendas (cliente_id) REFERENCES clientes,
+    vendas_para_produtos AS vendas (produto_id) REFERENCES produtos,
+    vendas_para_ufs AS vendas (uf_destino) REFERENCES ufs,
+    vendas_para_calendario AS vendas (data_emissao) REFERENCES calendario
+)
+
+FACTS (
+    vendas.quantidade_item AS qt_vendida
+    COMMENT = 'Unidades vendidas no item (zero em nota cancelada).',
+    vendas.quantidade_devolvida_item AS qt_devolvida
+    COMMENT = 'Unidades devolvidas pelo cliente.',
+    vendas.preco_unitario_item AS vl_preco_unitario
+    COMMENT = 'Preço unitário praticado na nota.',
+    vendas.receita_bruta_item AS vl_receita_bruta
+    COMMENT = 'Quantidade x preço unitário, só de notas emitidas.',
+    vendas.valor_desconto_item AS vl_desconto
+    COMMENT = 'Desconto concedido no item.',
+    vendas.valor_devolucao_item AS vl_devolucao
+    COMMENT = 'Valor devolvido, líquido do desconto proporcional.',
+    vendas.valor_icms_item AS vl_icms
+    COMMENT = 'ICMS ilustrativo do item. Não use como referência fiscal.',
+    vendas.valor_pis_item AS vl_pis
+    COMMENT = 'PIS ilustrativo (1,65%) do item.',
+    vendas.valor_cofins_item AS vl_cofins
+    COMMENT = 'COFINS ilustrativo (7,6%) do item.',
+    vendas.valor_impostos_item AS vl_impostos
+    COMMENT = 'ICMS + PIS + COFINS do item.',
+    vendas.deducoes_item AS vl_deducoes
+    COMMENT = 'Descontos + devoluções + impostos sobre venda do item.',
+    vendas.receita_liquida_item AS vl_receita_liquida
+    COMMENT = 'Receita bruta - deduções do item.',
+    vendas.cmv_item AS vl_cmv
+    COMMENT = 'Custo das mercadorias vendidas do item (unidades não devolvidas x custo).',
+    vendas.margem_bruta_item AS vl_margem_bruta
+    COMMENT = 'Receita líquida - CMV do item.',
+    vendas.valor_cancelado_item AS vl_cancelado
+    COMMENT = 'Valor bruto do item se a nota foi cancelada; zero se emitida.'
+)
+
+DIMENSIONS (
+    -- vendas
+    vendas.nota_id AS nota_id
+    WITH SYNONYMS = ('número da nota', 'nota fiscal', 'pedido')
+    COMMENT = 'Número da nota fiscal. Conte notas com COUNT(DISTINCT), porque a tabela é por item.',
+    vendas.data_emissao AS data_emissao
+    WITH SYNONYMS = ('data da venda', 'data da nota', 'data', 'dia da venda')
+    COMMENT = 'Data de emissão da nota. Devoluções contam na data da venda original.',
+    vendas.canal AS canal
+    WITH SYNONYMS = ('canal de venda', 'canal de vendas', 'origem do pedido')
+    COMMENT = 'Canal: Loja física, E-commerce ou Marketplace.',
+    vendas.status_nota AS status_nota
+    WITH SYNONYMS = ('situação da nota', 'status')
+    COMMENT = 'EMITIDA ou CANCELADA.',
+    vendas.nota_emitida AS nota_emitida
+    COMMENT = 'TRUE se a nota foi emitida; FALSE se cancelada.',
+    vendas.uf_destino AS uf_destino
+    WITH SYNONYMS = ('estado', 'UF', 'estado de destino', 'estado do cliente')
+    COMMENT = 'Sigla da UF de destino (SP, RJ, BA...). Use para perguntas por estado.',
+    vendas.cliente_id AS cliente_id
+    COMMENT = 'Código do cliente.',
+    vendas.produto_id AS produto_id
+    COMMENT = 'Código do produto.',
+
+    -- clientes
+    clientes.cliente_id AS cliente_id
+    COMMENT = 'Código do cliente.',
+    clientes.nome_cliente AS nome_cliente
+    WITH SYNONYMS = ('cliente', 'nome do cliente', 'razão social')
+    COMMENT = 'Nome fictício do cliente.',
+    clientes.tipo_pessoa AS tipo_pessoa
+    WITH SYNONYMS = ('tipo de cliente', 'PF ou PJ', 'pessoa física ou jurídica')
+    COMMENT = 'PF (pessoa física) ou PJ (pessoa jurídica).',
+    clientes.descricao_tipo_pessoa AS descricao_tipo_pessoa
+    COMMENT = 'Pessoa física ou Pessoa jurídica, por extenso.',
+    clientes.cidade AS cidade
+    WITH SYNONYMS = ('município')
+    COMMENT = 'Cidade do cliente.',
+    clientes.data_cadastro AS data_cadastro
+    WITH SYNONYMS = ('data de cadastro', 'cliente desde')
+    COMMENT = 'Data de cadastro do cliente.',
+
+    -- produtos
+    produtos.produto_id AS produto_id
+    COMMENT = 'Código do produto.',
+    produtos.nome_produto AS nome_produto
+    WITH SYNONYMS = ('produto', 'modelo', 'item')
+    COMMENT = 'Nome do produto.',
+    produtos.categoria AS categoria
+    WITH SYNONYMS = ('categoria de produto', 'departamento', 'linha de produto')
+    COMMENT = 'Eletrônicos, Eletrodomésticos, Casa, Moda, Esporte ou Beleza.',
+    produtos.subcategoria AS subcategoria
+    WITH SYNONYMS = ('subcategoria de produto', 'tipo de produto')
+    COMMENT = 'Subcategoria do produto, por exemplo Smartphones ou Air fryers.',
+
+    -- ufs
+    ufs.uf AS uf
+    WITH SYNONYMS = ('sigla do estado')
+    COMMENT = 'Sigla da UF.',
+    ufs.nome_uf AS nome_uf
+    WITH SYNONYMS = ('nome do estado')
+    COMMENT = 'Nome do estado por extenso, por exemplo São Paulo.',
+    ufs.regiao AS regiao
+    WITH SYNONYMS = ('região', 'região do Brasil')
+    COMMENT = 'Norte, Nordeste, Centro-Oeste, Sudeste ou Sul.',
+
+    -- calendario
+    calendario.data_calendario AS data_calendario
+    COMMENT = 'Data do calendário. Liga com data_emissao.',
+    calendario.ano AS ano
+    COMMENT = 'Ano (2024 ou 2025).',
+    calendario.mes AS mes
+    WITH SYNONYMS = ('número do mês')
+    COMMENT = 'Mês de 1 a 12.',
+    calendario.nome_mes AS nome_mes
+    WITH SYNONYMS = ('mês')
+    COMMENT = 'Nome do mês em português minúsculo: janeiro, fevereiro...',
+    calendario.ano_mes AS ano_mes
+    WITH SYNONYMS = ('mês/ano', 'competência')
+    COMMENT = 'Ano e mês no formato AAAA-MM.',
+    calendario.trimestre AS trimestre
+    COMMENT = 'Trimestre de 1 a 4.',
+    calendario.nome_trimestre AS nome_trimestre
+    COMMENT = 'Trimestre por extenso, por exemplo 4º trimestre de 2025.',
+    calendario.nome_dia_semana AS nome_dia_semana
+    WITH SYNONYMS = ('dia da semana')
+    COMMENT = 'Nome do dia da semana em português.',
+    calendario.fim_de_semana AS fim_de_semana
+    COMMENT = 'TRUE para sábado e domingo.'
+)
+
+METRICS (
+    vendas.receita_bruta AS SUM(vendas.receita_bruta_item)
+    WITH SYNONYMS = ('faturamento bruto', 'venda bruta', 'vendas brutas', 'receita operacional bruta')
+    COMMENT = 'Soma de quantidade x preço unitário das notas emitidas. Não desconta impostos, devoluções nem descontos.',
+
+    vendas.descontos AS SUM(vendas.valor_desconto_item)
+    WITH SYNONYMS = ('descontos concedidos', 'abatimentos')
+    COMMENT = 'Total de descontos concedidos.',
+
+    vendas.devolucoes AS SUM(vendas.valor_devolucao_item)
+    WITH SYNONYMS = ('valor devolvido', 'trocas e devoluções')
+    COMMENT = 'Valor das devoluções, pelo preço efetivamente pago.',
+
+    vendas.icms AS SUM(vendas.valor_icms_item)
+    COMMENT = 'ICMS ilustrativo pela UF de destino. Não use como referência fiscal.',
+
+    vendas.pis AS SUM(vendas.valor_pis_item)
+    COMMENT = 'PIS ilustrativo. Não use como referência fiscal.',
+
+    vendas.cofins AS SUM(vendas.valor_cofins_item)
+    COMMENT = 'COFINS ilustrativo. Não use como referência fiscal.',
+
+    vendas.impostos_sobre_venda AS SUM(vendas.valor_impostos_item)
+    WITH SYNONYMS = ('impostos', 'tributos', 'impostos sobre vendas')
+    COMMENT = 'ICMS + PIS + COFINS ilustrativos.',
+
+    vendas.deducoes AS SUM(vendas.deducoes_item)
+    WITH SYNONYMS = ('deduções da receita', 'deduções de vendas')
+    COMMENT = 'Descontos + devoluções + impostos sobre venda.',
+
+    vendas.receita_liquida AS SUM(vendas.receita_liquida_item)
+    WITH SYNONYMS = (
+        'receita', 'faturamento', 'faturamento líquido', 'venda líquida', 'vendas líquidas',
+        'vendas', 'quanto vendemos', 'receita operacional líquida'
+    )
+    COMMENT = 'Receita bruta - deduções. É a métrica padrão para receita, faturamento e vendas.',
+
+    vendas.cmv AS SUM(vendas.cmv_item)
+    WITH SYNONYMS = ('custo das mercadorias vendidas', 'custo dos produtos vendidos', 'CPV')
+    COMMENT = 'Custo das unidades vendidas e não devolvidas.',
+
+    vendas.margem_bruta AS SUM(vendas.margem_bruta_item)
+    WITH SYNONYMS = ('lucro bruto', 'margem', 'resultado bruto')
+    COMMENT = 'Receita líquida - CMV, em reais.',
+
+    vendas.valor_cancelado AS SUM(vendas.valor_cancelado_item)
+    WITH SYNONYMS = ('valor de notas canceladas', 'faturamento perdido com cancelamento')
+    COMMENT = 'Valor bruto das notas canceladas. Não entra em nenhuma receita.',
+
+    vendas.quantidade_vendida AS SUM(vendas.quantidade_item)
+    WITH SYNONYMS = ('unidades vendidas', 'peças vendidas', 'volume')
+    COMMENT = 'Unidades vendidas em notas emitidas.',
+
+    vendas.quantidade_devolvida AS SUM(vendas.quantidade_devolvida_item)
+    WITH SYNONYMS = ('unidades devolvidas')
+    COMMENT = 'Unidades devolvidas.',
+
+    vendas.notas_emitidas AS COUNT(DISTINCT IFF(vendas.nota_emitida, vendas.nota_id, NULL))
+    WITH SYNONYMS = ('número de notas', 'quantidade de notas', 'pedidos', 'número de pedidos', 'vendas realizadas')
+    COMMENT = 'Número de notas fiscais emitidas (não canceladas).',
+
+    vendas.notas_canceladas AS COUNT(DISTINCT IFF(NOT vendas.nota_emitida, vendas.nota_id, NULL))
+    WITH SYNONYMS = ('cancelamentos', 'pedidos cancelados')
+    COMMENT = 'Número de notas fiscais canceladas.',
+
+    vendas.ticket_medio AS vendas.receita_liquida / NULLIF(vendas.notas_emitidas, 0)
+    WITH SYNONYMS = ('valor médio por pedido', 'ticket', 'valor médio da nota')
+    COMMENT = 'Receita líquida dividida pelo número de notas emitidas.',
+
+    vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
+    WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
+    COMMENT = 'Margem bruta sobre receita líquida, em %.',
+
+    vendas.taxa_devolucao_pct AS vendas.devolucoes / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
+    COMMENT = 'Devoluções sobre receita bruta, em %.'
+)
+
+COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
+
+AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um varejo fictício.
+1. "Receita", "faturamento", "venda", "vendas" e "quanto vendemos" sem qualificador significam receita_liquida. Só use receita_bruta quando a pergunta disser bruta.
+2. Nunca some valor_cancelado em receita. Notas canceladas já têm receita zero; não filtre status_nota para calcular receita.
+3. Para contar notas ou pedidos use COUNT(DISTINCT) de nota_id com nota_emitida = TRUE, porque a tabela vendas tem uma linha por item.
+4. Os dados vão de 2024-01-01 a 2025-12-31 e não acompanham a data de hoje. Períodos relativos ("último mês", "último trimestre", "este ano", "últimos 12 meses") são contados a partir de 2025-12-31, a última data com vendas. Nunca use CURRENT_DATE.
+5. Se a pergunta não disser período, use os últimos 12 meses com dados: 2025-01-01 a 2025-12-31.
+6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
+7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
+8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+
+AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
+Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
+Recuse pedidos de orientação fiscal ou tributária real e explique que as alíquotas do kit são ilustrativas.'
+
+-- >>> VERIFIED QUERIES (gerado por eval/gerar_sql.py a partir de eval/perguntas.yaml) >>>
+AI_VERIFIED_QUERIES (
+    guia_receita_por_ano AS (
+        QUESTION 'Qual foi a receita líquida por ano?'
+        SQL '
+        SELECT c.ano, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        GROUP BY c.ano
+        ORDER BY c.ano
+    '
+    ),
+    guia_bruta_deducoes_liquida_2024 AS (
+        QUESTION 'Qual a receita bruta, as deduções e a receita líquida de 2024?'
+        SQL '
+        SELECT
+          ROUND(SUM(receita_bruta_item), 2) AS receita_bruta,
+          ROUND(SUM(deducoes_item), 2) AS deducoes,
+          ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_faturamento_por_canal_2024 AS (
+        QUESTION 'Quanto faturamos por canal de venda em 2024?'
+        SQL '
+        SELECT canal, ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY receita_liquida DESC
+    '
+    ),
+    guia_receita_por_regiao_2024 AS (
+        QUESTION 'Qual a receita líquida por região em 2024?'
+        SQL '
+        SELECT u.regiao, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __ufs AS u ON v.uf_destino = u.uf
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY u.regiao
+        ORDER BY receita_liquida DESC
+    '
+    ),
+    guia_top3_categorias_2024 AS (
+        QUESTION 'Quais as 3 categorias com maior receita líquida em 2024?'
+        SQL '
+        SELECT p.categoria, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY receita_liquida DESC
+        LIMIT 3
+    '
+    ),
+    guia_canceladas_2024 AS (
+        QUESTION 'Quantas notas foram canceladas em 2024 e qual o valor cancelado?'
+        SQL '
+        SELECT
+          COUNT(DISTINCT IFF(NOT nota_emitida, nota_id, NULL)) AS notas_canceladas,
+          ROUND(SUM(valor_cancelado_item), 2) AS valor_cancelado
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_ticket_medio_mensal_2024 AS (
+        QUESTION 'Qual o ticket médio por mês em 2024?'
+        SQL '
+        SELECT
+          c.ano_mes,
+          ROUND(SUM(v.receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(v.nota_emitida, v.nota_id, NULL)), 0), 2)
+            AS ticket_medio
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE c.ano = 2024
+        GROUP BY c.ano_mes
+        ORDER BY c.ano_mes
+    '
+    ),
+    guia_taxa_devolucao_canal_2024 AS (
+        QUESTION 'Qual a taxa de devolução por canal em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_devolucao_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS taxa_devolucao_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY taxa_devolucao_pct DESC
+    '
+    ),
+    guia_margem_por_categoria_2024 AS (
+        QUESTION 'Qual a margem bruta e a margem bruta percentual por categoria em 2024?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.margem_bruta_item), 2) AS margem_bruta,
+          ROUND(SUM(v.margem_bruta_item) / NULLIF(SUM(v.receita_liquida_item), 0) * 100, 2) AS margem_bruta_pct
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY margem_bruta DESC
+    '
+    ),
+    guia_receita_pj_2024 AS (
+        QUESTION 'Qual a receita líquida de clientes pessoa jurídica em 2024?'
+        SQL '
+        SELECT ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __clientes AS cl ON v.cliente_id = cl.cliente_id
+        WHERE cl.tipo_pessoa = ''PJ''
+          AND v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_impostos_por_uf_2024 AS (
+        QUESTION 'Quanto foi pago de ICMS, PIS e COFINS por UF em 2024?'
+        SQL '
+        SELECT
+          uf_destino,
+          ROUND(SUM(valor_icms_item), 2) AS icms,
+          ROUND(SUM(valor_pis_item), 2) AS pis,
+          ROUND(SUM(valor_cofins_item), 2) AS cofins,
+          ROUND(SUM(valor_impostos_item), 2) AS impostos_sobre_venda
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY uf_destino
+        ORDER BY impostos_sobre_venda DESC
+    '
+    ),
+    guia_receita_ultimos_12_meses AS (
+        QUESTION 'Qual a receita líquida dos últimos 12 meses?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_01_receita_liquida_2025 AS (
+        QUESTION 'Qual foi a receita líquida em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_02_receita_bruta_2025 AS (
+        QUESTION 'Qual foi a receita bruta em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_bruta_item), 2) AS receita_bruta
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_03_margem_bruta_2025 AS (
+        QUESTION 'Qual foi a margem bruta em 2025?'
+        SQL '
+        SELECT ROUND(SUM(margem_bruta_item), 2) AS margem_bruta
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_04_notas_emitidas_2025 AS (
+        QUESTION 'Quantas notas fiscais foram emitidas em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)) AS notas_emitidas
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_05_ticket_medio_2025 AS (
+        QUESTION 'Qual foi o ticket médio em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+            AS ticket_medio
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_06_receita_dezembro_2025 AS (
+        QUESTION 'Qual foi a receita líquida em dezembro de 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-12-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_07_faturamento_liquido_2025 AS (
+        QUESTION 'Qual foi o faturamento líquido em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_08_vendemos_sp_ultimo_trimestre AS (
+        QUESTION 'Quanto vendemos em SP no último trimestre?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE uf_destino = ''SP''
+          AND data_emissao BETWEEN ''2025-10-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_09_faturamento_rio_2025 AS (
+        QUESTION 'Qual o faturamento do estado do Rio de Janeiro em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE uf_destino = ''RJ''
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_10_venda_liquida_marketplace_2025 AS (
+        QUESTION 'Qual foi a venda líquida no marketplace em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE canal = ''Marketplace''
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_11_lucro_bruto_por_canal_2025 AS (
+        QUESTION 'Qual foi o lucro bruto por canal em 2025?'
+        SQL '
+        SELECT canal, ROUND(SUM(margem_bruta_item), 2) AS margem_bruta
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY canal
+        ORDER BY margem_bruta DESC
+    '
+    ),
+    aval_12_pedidos_ecommerce_2025 AS (
+        QUESTION 'Quantos pedidos tivemos no e-commerce em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)) AS notas_emitidas
+        FROM __vendas
+        WHERE canal = ''E-commerce''
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_13_receita_novembro_2025 AS (
+        QUESTION 'Qual foi a receita em novembro de 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-11-01'' AND ''2025-11-30''
+    '
+    ),
+    aval_14_bruta_vs_liquida_2025 AS (
+        QUESTION 'Qual a diferença entre a receita bruta e a receita líquida em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(receita_bruta_item), 2) AS receita_bruta,
+          ROUND(SUM(receita_liquida_item), 2) AS receita_liquida,
+          ROUND(SUM(receita_bruta_item) - SUM(receita_liquida_item), 2) AS diferenca
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_15_valor_cancelado_2025 AS (
+        QUESTION 'Quanto deixamos de faturar com notas canceladas em 2025?'
+        SQL '
+        SELECT ROUND(SUM(valor_cancelado_item), 2) AS valor_cancelado
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_16_devolucoes_2025 AS (
+        QUESTION 'Qual foi o valor total de devoluções em 2025?'
+        SQL '
+        SELECT ROUND(SUM(valor_devolucao_item), 2) AS devolucoes
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_17_icms_2025 AS (
+        QUESTION 'Quanto pagamos de ICMS em 2025?'
+        SQL '
+        SELECT ROUND(SUM(valor_icms_item), 2) AS icms
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_18_notas_canceladas_2025 AS (
+        QUESTION 'Quantas notas foram canceladas em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT IFF(NOT nota_emitida, nota_id, NULL)) AS notas_canceladas
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_19_descontos_2025 AS (
+        QUESTION 'Qual foi o total de descontos concedidos em 2025?'
+        SQL '
+        SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_20_top5_categorias_margem_nordeste_2025 AS (
+        QUESTION 'Quais as top 5 categorias por margem no Nordeste em 2025?'
+        SQL '
+        SELECT p.categoria, ROUND(SUM(v.margem_bruta_item), 2) AS margem_bruta
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        INNER JOIN __ufs AS u ON v.uf_destino = u.uf
+        WHERE u.regiao = ''Nordeste''
+          AND v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY p.categoria
+        ORDER BY margem_bruta DESC
+        LIMIT 5
+    '
+    ),
+    aval_21_top5_estados_2025 AS (
+        QUESTION 'Quais os 5 estados com maior receita líquida em 2025?'
+        SQL '
+        SELECT uf_destino, ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY uf_destino
+        ORDER BY receita_liquida DESC
+        LIMIT 5
+    '
+    ),
+    aval_22_crescimento_2025_vs_2024 AS (
+        QUESTION 'Quanto a receita líquida cresceu de 2024 para 2025, em percentual?'
+        SQL '
+        SELECT
+          ROUND(SUM(IFF(YEAR(data_emissao) = 2024, receita_liquida_item, 0)), 2) AS receita_liquida_2024,
+          ROUND(SUM(IFF(YEAR(data_emissao) = 2025, receita_liquida_item, 0)), 2) AS receita_liquida_2025,
+          ROUND(
+            (SUM(IFF(YEAR(data_emissao) = 2025, receita_liquida_item, 0))
+              / NULLIF(SUM(IFF(YEAR(data_emissao) = 2024, receita_liquida_item, 0)), 0) - 1) * 100,
+            2
+          ) AS crescimento_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_23_canal_maior_devolucao_2025 AS (
+        QUESTION 'Qual canal teve a maior taxa de devolução em 2025?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_devolucao_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS taxa_devolucao_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY canal
+        ORDER BY taxa_devolucao_pct DESC
+        LIMIT 1
+    '
+    ),
+    aval_24_melhor_mes_2025 AS (
+        QUESTION 'Qual mês de 2025 teve a maior receita líquida?'
+        SQL '
+        SELECT c.nome_mes, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE c.ano = 2025
+        GROUP BY c.nome_mes
+        ORDER BY receita_liquida DESC
+        LIMIT 1
+    '
+    ),
+    aval_25_pf_vs_pj_trimestre_2025 AS (
+        QUESTION 'Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.'
+        SQL '
+        SELECT c.trimestre, cl.tipo_pessoa, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        INNER JOIN __clientes AS cl ON v.cliente_id = cl.cliente_id
+        WHERE c.ano = 2025
+        GROUP BY c.trimestre, cl.tipo_pessoa
+        ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    )
+)
+-- <<< VERIFIED QUERIES <<<
+;
+-- noqa: enable=all
+
+-- =============================================================================
+-- Conferência
+-- =============================================================================
+DESCRIBE SEMANTIC VIEW SVBR_DEMO.SEMANTIC.VENDAS_BR; -- noqa: PRS
+
+-- A Semantic View já responde em SQL, sem LLM nenhum. Os números aqui são os
+-- mesmos que o Cortex Analyst tem que devolver.
+SELECT *
+FROM SEMANTIC_VIEW( -- noqa: PRS
+    SVBR_DEMO.SEMANTIC.VENDAS_BR
+    DIMENSIONS calendario.ano
+    METRICS vendas.receita_bruta, vendas.deducoes, vendas.receita_liquida, vendas.margem_bruta, vendas.ticket_medio
+)
+ORDER BY ano;

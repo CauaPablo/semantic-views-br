@@ -11,16 +11,19 @@ modelo, não a regra.
 
 | Métrica | Definição | Coluna na GOLD |
 |---|---|---|
-| Receita bruta | Σ quantidade × preço unitário praticado, **só notas emitidas** | `RECEITA_BRUTA` |
-| Descontos | Desconto concedido no item | `VALOR_DESCONTO` |
-| Devoluções | Quantidade devolvida × (preço unitário − desconto unitário) | `VALOR_DEVOLUCAO` |
-| Base dos impostos | Receita bruta − descontos − devoluções | `BASE_IMPOSTOS` |
-| Impostos sobre venda | Base × (ICMS da UF de destino + PIS + COFINS), arredondado item a item | `VALOR_IMPOSTOS` |
-| Deduções | Descontos + devoluções + impostos sobre venda | `DEDUCOES` |
-| **Receita líquida** | Receita bruta − deduções | `RECEITA_LIQUIDA` |
-| CMV | (quantidade − quantidade devolvida) × custo unitário | `CMV` |
-| Margem bruta | Receita líquida − CMV | `MARGEM_BRUTA` |
+| Receita bruta | Σ quantidade × preço unitário praticado, **só notas emitidas** | `VL_RECEITA_BRUTA` |
+| Descontos | Desconto concedido no item | `VL_DESCONTO` |
+| Devoluções | Quantidade devolvida × (preço unitário − desconto unitário) | `VL_DEVOLUCAO` |
+| Base dos impostos | Receita bruta − descontos − devoluções | `VL_BASE_IMPOSTOS` |
+| Impostos sobre venda | Base × (ICMS da UF de destino + PIS + COFINS), arredondado item a item | `VL_IMPOSTOS` |
+| Deduções | Descontos + devoluções + impostos sobre venda | `VL_DEDUCOES` |
+| **Receita líquida** | Receita bruta − deduções | `VL_RECEITA_LIQUIDA` |
+| CMV | (quantidade − quantidade devolvida) × custo unitário | `VL_CMV` |
+| Margem bruta | Receita líquida − CMV | `VL_MARGEM_BRUTA` |
 | Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
+
+Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
+negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.
 
 Convenções que a Semantic View vai assumir:
 
@@ -46,7 +49,7 @@ devolução. Valores ilustrativos, não use como referência fiscal.
 ## Casos de borda
 
 - **Nota cancelada** (~2% das notas): continua na GOLD, para dar pra contar, mas todas as medidas de
-  receita, imposto e custo ficam zeradas. O valor que teria sido faturado vai para `VALOR_CANCELADO`.
+  receita, imposto e custo ficam zeradas. O valor que teria sido faturado vai para `VL_CANCELADO`.
 - **Devolução**: conta na **data da venda original** (`DATA_EMISSAO`), não na data da devolução.
   É uma simplificação: na contabilidade real ela costuma entrar no mês em que acontece.
 - **Devolução com desconto**: devolve-se o que o cliente pagou. Se o item teve desconto, o valor
@@ -93,7 +96,7 @@ Nota hipotética (não é uma linha da base), emitida para um cliente na Bahia (
 | **Margem bruta** | **160,86** |
 
 Se essa fosse a única nota do período, o ticket médio seria 535,86. Se ela tivesse sido
-**cancelada**, receita bruta, deduções, líquida e margem seriam todas zero, e `VALOR_CANCELADO`
+**cancelada**, receita bruta, deduções, líquida e margem seriam todas zero, e `VL_CANCELADO`
 seria 1.189,70.
 
 Repare no tamanho da diferença: alguém que pergunta "qual o faturamento?" e recebe a soma de
@@ -122,7 +125,7 @@ USE WAREHOUSE SVBR_WH;
 WITH nota AS (
     SELECT MIN(nota_id) AS nota_id
     FROM SVBR_DEMO.GOLD.FATO_VENDAS
-    WHERE nota_emitida AND valor_desconto > 0 AND quantidade_devolvida > 0
+    WHERE nota_emitida AND vl_desconto > 0 AND qt_devolvida > 0
 ),
 
 manual AS (
@@ -150,7 +153,7 @@ SELECT
     - ROUND((m.bruta - m.desconto - m.devolucao) * m.aliquota_icms, 2)
     - ROUND((m.bruta - m.desconto - m.devolucao) * 0.0165, 2)
     - ROUND((m.bruta - m.desconto - m.devolucao) * 0.076, 2) AS liquida_manual,
-    f.receita_liquida AS liquida_gold
+    f.vl_receita_liquida AS liquida_gold
 FROM manual AS m
 INNER JOIN SVBR_DEMO.GOLD.FATO_VENDAS AS f ON m.item_id = f.item_id
 ORDER BY m.item_id;

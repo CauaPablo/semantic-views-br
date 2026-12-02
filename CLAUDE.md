@@ -67,8 +67,19 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
 
 ## Verified queries × avaliação
 
-Uma verified query guia o Cortex Analyst **ou** serve de gabarito, nunca as duas coisas.
-Pelo menos 10 ficam na Semantic View; as 25 de `eval/perguntas.yaml` são diferentes delas.
+- No Cortex Analyst, o conjunto de avaliação **são as próprias VQs da Semantic View**. Todas as 37
+  ficam na cláusula `AI_VERIFIED_QUERIES` do `03`; o `eval/analyst_evaluation_config.yaml` seleciona as
+  25 de avaliação pelo texto da pergunta, e a Snowflake tira essas da view durante a rodada. As 12 de
+  guia continuam guiando. Uma VQ guia **ou** serve de gabarito, nunca as duas na mesma rodada.
+- Fonte única: `eval/perguntas.yaml`. Depois de editar, rode `python3 eval/gerar_sql.py` (precisa de
+  `pyyaml` e `sqlfluff`): ele reescreve o bloco entre marcadores do `03`, o `04` inteiro (gabarito
+  físico, já formatado pelo SQLFluff) e a lista de perguntas do config de avaliação.
+- SQL das VQs usa nomes lógicos: tabelas `__vendas`, `__clientes`, `__produtos`, `__ufs`,
+  `__calendario`; fatos `*_item`; datas absolutas (a doc recomenda).
+- Nomes: GOLD usa `vl_`/`qt_` nas medidas; a Semantic View usa nomes de negócio. Não criar expressão
+  semântica com o mesmo nome de uma coluna física que outra expressão usa (a referência resolve para
+  a expressão semântica).
+- `03` tem `-- noqa: disable=all` / `enable=all` em volta do CREATE SEMANTIC VIEW (SQLFluff não parseia).
 
 ## Lint
 

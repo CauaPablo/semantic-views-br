@@ -10,7 +10,13 @@
 --   receita líquida = receita bruta - deduções
 --   margem bruta    = receita líquida - CMV
 -- Notas canceladas ficam na tabela (para dar pra contar), com todas as medidas
--- de receita zeradas e o valor em VALOR_CANCELADO.
+-- de receita zeradas e o valor em VL_CANCELADO.
+--
+-- Nomes: as colunas de medida da GOLD têm prefixo técnico (vl_ = valor em R$,
+-- qt_ = quantidade). Os nomes de negócio (receita_liquida, margem_bruta...)
+-- ficam para a Semantic View. Isso evita conflito de nome: na Semantic View,
+-- uma referência a um nome que é ao mesmo tempo coluna e expressão semântica
+-- resolve para a expressão semântica.
 --
 -- ALÍQUOTAS ILUSTRATIVAS: valores ilustrativos, não use como referência fiscal.
 -- PIS 1,65% e COFINS 7,6% (regime não cumulativo simplificado); ICMS em RAW.UFS.
@@ -124,23 +130,23 @@ CREATE OR REPLACE DYNAMIC TABLE GOLD.FATO_VENDAS (
     canal COMMENT 'Canal de venda: Loja física, E-commerce ou Marketplace',
     status_nota COMMENT 'EMITIDA ou CANCELADA',
     nota_emitida COMMENT 'TRUE se a nota foi emitida (não cancelada)',
-    quantidade COMMENT 'Quantidade vendida (0 se a nota foi cancelada)',
-    quantidade_devolvida COMMENT 'Quantidade devolvida pelo cliente',
-    preco_unitario COMMENT 'Preço unitário praticado',
-    receita_bruta COMMENT 'Quantidade x preço unitário, só notas emitidas',
-    valor_desconto COMMENT 'Desconto concedido no item',
-    valor_devolucao COMMENT 'Valor devolvido, já líquido do desconto proporcional',
-    base_impostos COMMENT 'Receita bruta - descontos - devoluções',
+    qt_vendida COMMENT 'Quantidade vendida (0 se a nota foi cancelada)',
+    qt_devolvida COMMENT 'Quantidade devolvida pelo cliente',
+    vl_preco_unitario COMMENT 'Preço unitário praticado',
+    vl_receita_bruta COMMENT 'Quantidade x preço unitário, só notas emitidas',
+    vl_desconto COMMENT 'Desconto concedido no item',
+    vl_devolucao COMMENT 'Valor devolvido, já líquido do desconto proporcional',
+    vl_base_impostos COMMENT 'Receita bruta - descontos - devoluções',
     aliquota_icms COMMENT 'ICMS ILUSTRATIVO da UF de destino. Não use como referência fiscal',
-    valor_icms COMMENT 'ICMS ilustrativo sobre a base',
-    valor_pis COMMENT 'PIS ilustrativo (1,65%) sobre a base',
-    valor_cofins COMMENT 'COFINS ilustrativo (7,6%) sobre a base',
-    valor_impostos COMMENT 'ICMS + PIS + COFINS',
-    deducoes COMMENT 'Descontos + devoluções + impostos sobre venda',
-    receita_liquida COMMENT 'Receita bruta - deduções',
-    cmv COMMENT 'Custo das mercadorias vendidas (quantidade não devolvida x custo unitário)',
-    margem_bruta COMMENT 'Receita líquida - CMV',
-    valor_cancelado COMMENT 'Valor bruto de notas canceladas (zero nas emitidas)'
+    vl_icms COMMENT 'ICMS ilustrativo sobre a base',
+    vl_pis COMMENT 'PIS ilustrativo (1,65%) sobre a base',
+    vl_cofins COMMENT 'COFINS ilustrativo (7,6%) sobre a base',
+    vl_impostos COMMENT 'ICMS + PIS + COFINS',
+    vl_deducoes COMMENT 'Descontos + devoluções + impostos sobre venda',
+    vl_receita_liquida COMMENT 'Receita bruta - deduções',
+    vl_cmv COMMENT 'Custo das mercadorias vendidas (quantidade não devolvida x custo unitário)',
+    vl_margem_bruta COMMENT 'Receita líquida - CMV',
+    vl_cancelado COMMENT 'Valor bruto de notas canceladas (zero nas emitidas)'
 )
 TARGET_LAG = '1 day'
 WAREHOUSE = SVBR_WH
@@ -305,13 +311,13 @@ SELECT
     YEAR(data_emissao) AS ano,
     COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)) AS notas_emitidas,
     COUNT(DISTINCT IFF(NOT nota_emitida, nota_id, NULL)) AS notas_canceladas,
-    SUM(receita_bruta) AS receita_bruta,
-    SUM(deducoes) AS deducoes,
-    SUM(receita_liquida) AS receita_liquida,
-    SUM(margem_bruta) AS margem_bruta,
-    ROUND(SUM(valor_devolucao) / NULLIF(SUM(receita_bruta), 0) * 100, 2) AS pct_devolucao,
-    SUM(receita_bruta) - SUM(deducoes) - SUM(receita_liquida) AS dif_liquida,
-    SUM(deducoes) - SUM(valor_desconto) - SUM(valor_devolucao) - SUM(valor_impostos) AS dif_deducoes
+    SUM(vl_receita_bruta) AS vl_receita_bruta,
+    SUM(vl_deducoes) AS vl_deducoes,
+    SUM(vl_receita_liquida) AS vl_receita_liquida,
+    SUM(vl_margem_bruta) AS vl_margem_bruta,
+    ROUND(SUM(vl_devolucao) / NULLIF(SUM(vl_receita_bruta), 0) * 100, 2) AS pct_devolucao,
+    SUM(vl_receita_bruta) - SUM(vl_deducoes) - SUM(vl_receita_liquida) AS dif_liquida,
+    SUM(vl_deducoes) - SUM(vl_desconto) - SUM(vl_devolucao) - SUM(vl_impostos) AS dif_deducoes
 FROM GOLD.FATO_VENDAS
 GROUP BY ano
 ORDER BY ano;

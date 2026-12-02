@@ -1,2 +1,51 @@
-# semantic-views-br | Configuração da avaliação do Cortex Analyst.
-# Status: esqueleto (Fase 1). O formato será confirmado na documentação oficial na Fase 4.
+# semantic-views-br | Configuração da avaliação do Cortex Analyst
+#
+# Formato da doc: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
+# O conjunto de avaliação são as verified queries da própria Semantic View.
+# A lista abaixo seleciona as 25 do grupo "avaliacao" de eval/perguntas.yaml;
+# durante a rodada, a Snowflake tira essas VQs de uma cópia temporária da view,
+# e as 12 de "guia" continuam guiando o Analyst.
+#
+# A lista entre "verified_queries:" e o marcador de fim é GERADA por
+# eval/gerar_sql.py. Não edite à mão.
+#
+# Ajustes finais (stage, nome qualificado da view, privilégios) entram na Fase 4.
+evaluation:
+  analyst_params:
+    # TODO(verificar) na Fase 4: o exemplo da doc usa o nome simples da view;
+    # confirmar se aceita/precisa do nome qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR.
+    analyst_name: "VENDAS_BR"
+    analyst_type: "SEMANTIC VIEW"
+  source_metadata:
+    type: "verified_queries"
+    verified_queries:
+      - Qual foi a receita líquida em 2025?
+      - Qual foi a receita bruta em 2025?
+      - Qual foi a margem bruta em 2025?
+      - Quantas notas fiscais foram emitidas em 2025?
+      - Qual foi o ticket médio em 2025?
+      - Qual foi a receita líquida em dezembro de 2025?
+      - Qual foi o faturamento líquido em 2025?
+      - Quanto vendemos em SP no último trimestre?
+      - Qual o faturamento do estado do Rio de Janeiro em 2025?
+      - Qual foi a venda líquida no marketplace em 2025?
+      - Qual foi o lucro bruto por canal em 2025?
+      - Quantos pedidos tivemos no e-commerce em 2025?
+      - Qual foi a receita em novembro de 2025?
+      - Qual a diferença entre a receita bruta e a receita líquida em 2025?
+      - Quanto deixamos de faturar com notas canceladas em 2025?
+      - Qual foi o valor total de devoluções em 2025?
+      - Quanto pagamos de ICMS em 2025?
+      - Quantas notas foram canceladas em 2025?
+      - Qual foi o total de descontos concedidos em 2025?
+      - Quais as top 5 categorias por margem no Nordeste em 2025?
+      - Quais os 5 estados com maior receita líquida em 2025?
+      - Quanto a receita líquida cresceu de 2024 para 2025, em percentual?
+      - Qual canal teve a maior taxa de devolução em 2025?
+      - Qual mês de 2025 teve a maior receita líquida?
+      - Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.
+  # <<< fim da lista gerada
+metrics:
+  # Versão fixada para a nota não mudar quando a Snowflake trocar o juiz padrão.
+  - name: "sql_correctness"
+    version: "v3"

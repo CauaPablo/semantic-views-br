@@ -1,5 +1,395 @@
-# semantic-views-br | 25 perguntas de avaliação em PT-BR com SQL esperado.
-# Status: esqueleto (Fase 1). As perguntas entram na Fase 3.
-# Regra: as perguntas daqui NÃO podem estar entre as verified queries da Semantic View
-# (uma verified query guia OU serve de gabarito, não as duas coisas).
-perguntas: []
+# semantic-views-br | Perguntas da Semantic View VENDAS_BR
+#
+# Fonte única das verified queries (VQs). O bloco AI_VERIFIED_QUERIES do
+# sql/03_semantic_view.sql e o gabarito executável do sql/04_verified_queries.sql
+# são gerados a partir daqui com: python3 eval/gerar_sql.py
+#
+# Dois grupos:
+#   guia       (12) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (25) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#                   as seleciona como gabarito. Durante a rodada de avaliação, a
+#                   Snowflake remove as selecionadas de uma cópia temporária da view.
+#                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
+#
+# Regras para o SQL:
+#   - Nomes LÓGICOS da Semantic View: tabelas com prefixo __ (__vendas, __ufs,
+#     __produtos, __clientes, __calendario) e colunas lógicas (dimensões e fatos).
+#     Doc: https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
+#   - Fatos de valor terminam em _item (receita_liquida_item etc.). No gabarito
+#     físico (04) o sufixo some e as tabelas viram SVBR_DEMO.GOLD.*.
+#   - Datas ABSOLUTAS. A base vai de 2024-01-01 a 2025-12-31; "último trimestre"
+#     é o 4º trimestre de 2025 (a doc recomenda datas absolutas nas VQs).
+#   - Valores em R$ arredondados a 2 casas; percentuais multiplicados por 100.
+#
+# Tipos da avaliação: direta | sinonimo | armadilha | ranking_comparacao
+
+guia:
+  - id: guia_receita_por_ano
+    pergunta: "Qual foi a receita líquida por ano?"
+    sql: |
+      SELECT c.ano, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      GROUP BY c.ano
+      ORDER BY c.ano
+
+  - id: guia_bruta_deducoes_liquida_2024
+    pergunta: "Qual a receita bruta, as deduções e a receita líquida de 2024?"
+    sql: |
+      SELECT
+        ROUND(SUM(receita_bruta_item), 2) AS receita_bruta,
+        ROUND(SUM(deducoes_item), 2) AS deducoes,
+        ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_faturamento_por_canal_2024
+    pergunta: "Quanto faturamos por canal de venda em 2024?"
+    sql: |
+      SELECT canal, ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY canal
+      ORDER BY receita_liquida DESC
+
+  - id: guia_receita_por_regiao_2024
+    pergunta: "Qual a receita líquida por região em 2024?"
+    sql: |
+      SELECT u.regiao, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __ufs AS u ON v.uf_destino = u.uf
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY u.regiao
+      ORDER BY receita_liquida DESC
+
+  - id: guia_top3_categorias_2024
+    pergunta: "Quais as 3 categorias com maior receita líquida em 2024?"
+    sql: |
+      SELECT p.categoria, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY p.categoria
+      ORDER BY receita_liquida DESC
+      LIMIT 3
+
+  - id: guia_canceladas_2024
+    pergunta: "Quantas notas foram canceladas em 2024 e qual o valor cancelado?"
+    sql: |
+      SELECT
+        COUNT(DISTINCT IFF(NOT nota_emitida, nota_id, NULL)) AS notas_canceladas,
+        ROUND(SUM(valor_cancelado_item), 2) AS valor_cancelado
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_ticket_medio_mensal_2024
+    pergunta: "Qual o ticket médio por mês em 2024?"
+    sql: |
+      SELECT
+        c.ano_mes,
+        ROUND(SUM(v.receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(v.nota_emitida, v.nota_id, NULL)), 0), 2)
+          AS ticket_medio
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE c.ano = 2024
+      GROUP BY c.ano_mes
+      ORDER BY c.ano_mes
+
+  - id: guia_taxa_devolucao_canal_2024
+    pergunta: "Qual a taxa de devolução por canal em 2024?"
+    sql: |
+      SELECT
+        canal,
+        ROUND(SUM(valor_devolucao_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS taxa_devolucao_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY canal
+      ORDER BY taxa_devolucao_pct DESC
+
+  - id: guia_margem_por_categoria_2024
+    pergunta: "Qual a margem bruta e a margem bruta percentual por categoria em 2024?"
+    sql: |
+      SELECT
+        p.categoria,
+        ROUND(SUM(v.margem_bruta_item), 2) AS margem_bruta,
+        ROUND(SUM(v.margem_bruta_item) / NULLIF(SUM(v.receita_liquida_item), 0) * 100, 2) AS margem_bruta_pct
+      FROM __vendas AS v
+      INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY p.categoria
+      ORDER BY margem_bruta DESC
+
+  - id: guia_receita_pj_2024
+    pergunta: "Qual a receita líquida de clientes pessoa jurídica em 2024?"
+    sql: |
+      SELECT ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __clientes AS cl ON v.cliente_id = cl.cliente_id
+      WHERE cl.tipo_pessoa = 'PJ'
+        AND v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_impostos_por_uf_2024
+    pergunta: "Quanto foi pago de ICMS, PIS e COFINS por UF em 2024?"
+    sql: |
+      SELECT
+        uf_destino,
+        ROUND(SUM(valor_icms_item), 2) AS icms,
+        ROUND(SUM(valor_pis_item), 2) AS pis,
+        ROUND(SUM(valor_cofins_item), 2) AS cofins,
+        ROUND(SUM(valor_impostos_item), 2) AS impostos_sobre_venda
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY uf_destino
+      ORDER BY impostos_sobre_venda DESC
+
+  - id: guia_receita_ultimos_12_meses
+    pergunta: "Qual a receita líquida dos últimos 12 meses?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+avaliacao:
+  # --- diretas -------------------------------------------------------------
+  - id: aval_01_receita_liquida_2025
+    tipo: direta
+    pergunta: "Qual foi a receita líquida em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_02_receita_bruta_2025
+    tipo: direta
+    pergunta: "Qual foi a receita bruta em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_bruta_item), 2) AS receita_bruta
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_03_margem_bruta_2025
+    tipo: direta
+    pergunta: "Qual foi a margem bruta em 2025?"
+    sql: |
+      SELECT ROUND(SUM(margem_bruta_item), 2) AS margem_bruta
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_04_notas_emitidas_2025
+    tipo: direta
+    pergunta: "Quantas notas fiscais foram emitidas em 2025?"
+    sql: |
+      SELECT COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)) AS notas_emitidas
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_05_ticket_medio_2025
+    tipo: direta
+    pergunta: "Qual foi o ticket médio em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+          AS ticket_medio
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_06_receita_dezembro_2025
+    tipo: direta
+    pergunta: "Qual foi a receita líquida em dezembro de 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-12-01' AND '2025-12-31'
+
+  # --- sinônimos -----------------------------------------------------------
+  - id: aval_07_faturamento_liquido_2025
+    tipo: sinonimo
+    pergunta: "Qual foi o faturamento líquido em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_08_vendemos_sp_ultimo_trimestre
+    tipo: sinonimo
+    pergunta: "Quanto vendemos em SP no último trimestre?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE uf_destino = 'SP'
+        AND data_emissao BETWEEN '2025-10-01' AND '2025-12-31'
+
+  - id: aval_09_faturamento_rio_2025
+    tipo: sinonimo
+    pergunta: "Qual o faturamento do estado do Rio de Janeiro em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE uf_destino = 'RJ'
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_10_venda_liquida_marketplace_2025
+    tipo: sinonimo
+    pergunta: "Qual foi a venda líquida no marketplace em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE canal = 'Marketplace'
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_11_lucro_bruto_por_canal_2025
+    tipo: sinonimo
+    pergunta: "Qual foi o lucro bruto por canal em 2025?"
+    sql: |
+      SELECT canal, ROUND(SUM(margem_bruta_item), 2) AS margem_bruta
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+      GROUP BY canal
+      ORDER BY margem_bruta DESC
+
+  - id: aval_12_pedidos_ecommerce_2025
+    tipo: sinonimo
+    pergunta: "Quantos pedidos tivemos no e-commerce em 2025?"
+    sql: |
+      SELECT COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)) AS notas_emitidas
+      FROM __vendas
+      WHERE canal = 'E-commerce'
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_13_receita_novembro_2025
+    tipo: sinonimo
+    pergunta: "Qual foi a receita em novembro de 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-11-01' AND '2025-11-30'
+
+  # --- armadilhas da regra de negócio --------------------------------------
+  - id: aval_14_bruta_vs_liquida_2025
+    tipo: armadilha
+    pergunta: "Qual a diferença entre a receita bruta e a receita líquida em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(receita_bruta_item), 2) AS receita_bruta,
+        ROUND(SUM(receita_liquida_item), 2) AS receita_liquida,
+        ROUND(SUM(receita_bruta_item) - SUM(receita_liquida_item), 2) AS diferenca
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_15_valor_cancelado_2025
+    tipo: armadilha
+    pergunta: "Quanto deixamos de faturar com notas canceladas em 2025?"
+    sql: |
+      SELECT ROUND(SUM(valor_cancelado_item), 2) AS valor_cancelado
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_16_devolucoes_2025
+    tipo: armadilha
+    pergunta: "Qual foi o valor total de devoluções em 2025?"
+    sql: |
+      SELECT ROUND(SUM(valor_devolucao_item), 2) AS devolucoes
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_17_icms_2025
+    tipo: armadilha
+    pergunta: "Quanto pagamos de ICMS em 2025?"
+    sql: |
+      SELECT ROUND(SUM(valor_icms_item), 2) AS icms
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_18_notas_canceladas_2025
+    tipo: armadilha
+    pergunta: "Quantas notas foram canceladas em 2025?"
+    sql: |
+      SELECT COUNT(DISTINCT IFF(NOT nota_emitida, nota_id, NULL)) AS notas_canceladas
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_19_descontos_2025
+    tipo: armadilha
+    pergunta: "Qual foi o total de descontos concedidos em 2025?"
+    sql: |
+      SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  # --- rankings e comparações ----------------------------------------------
+  - id: aval_20_top5_categorias_margem_nordeste_2025
+    tipo: ranking_comparacao
+    pergunta: "Quais as top 5 categorias por margem no Nordeste em 2025?"
+    sql: |
+      SELECT p.categoria, ROUND(SUM(v.margem_bruta_item), 2) AS margem_bruta
+      FROM __vendas AS v
+      INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+      INNER JOIN __ufs AS u ON v.uf_destino = u.uf
+      WHERE u.regiao = 'Nordeste'
+        AND v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+      GROUP BY p.categoria
+      ORDER BY margem_bruta DESC
+      LIMIT 5
+
+  - id: aval_21_top5_estados_2025
+    tipo: ranking_comparacao
+    pergunta: "Quais os 5 estados com maior receita líquida em 2025?"
+    sql: |
+      SELECT uf_destino, ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+      GROUP BY uf_destino
+      ORDER BY receita_liquida DESC
+      LIMIT 5
+
+  - id: aval_22_crescimento_2025_vs_2024
+    tipo: ranking_comparacao
+    pergunta: "Quanto a receita líquida cresceu de 2024 para 2025, em percentual?"
+    sql: |
+      SELECT
+        ROUND(SUM(IFF(YEAR(data_emissao) = 2024, receita_liquida_item, 0)), 2) AS receita_liquida_2024,
+        ROUND(SUM(IFF(YEAR(data_emissao) = 2025, receita_liquida_item, 0)), 2) AS receita_liquida_2025,
+        ROUND(
+          (SUM(IFF(YEAR(data_emissao) = 2025, receita_liquida_item, 0))
+            / NULLIF(SUM(IFF(YEAR(data_emissao) = 2024, receita_liquida_item, 0)), 0) - 1) * 100,
+          2
+        ) AS crescimento_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2025-12-31'
+
+  - id: aval_23_canal_maior_devolucao_2025
+    tipo: ranking_comparacao
+    pergunta: "Qual canal teve a maior taxa de devolução em 2025?"
+    sql: |
+      SELECT
+        canal,
+        ROUND(SUM(valor_devolucao_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS taxa_devolucao_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+      GROUP BY canal
+      ORDER BY taxa_devolucao_pct DESC
+      LIMIT 1
+
+  - id: aval_24_melhor_mes_2025
+    tipo: ranking_comparacao
+    pergunta: "Qual mês de 2025 teve a maior receita líquida?"
+    sql: |
+      SELECT c.nome_mes, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE c.ano = 2025
+      GROUP BY c.nome_mes
+      ORDER BY receita_liquida DESC
+      LIMIT 1
+
+  - id: aval_25_pf_vs_pj_trimestre_2025
+    tipo: ranking_comparacao
+    pergunta: "Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025."
+    sql: |
+      SELECT c.trimestre, cl.tipo_pessoa, ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      INNER JOIN __clientes AS cl ON v.cliente_id = cl.cliente_id
+      WHERE c.ano = 2025
+      GROUP BY c.trimestre, cl.tipo_pessoa
+      ORDER BY c.trimestre, cl.tipo_pessoa
