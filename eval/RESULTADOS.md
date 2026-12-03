@@ -19,14 +19,14 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 12 |
-| Perguntas avaliadas | 25 |
+| Verified queries de guia na view | 13 |
+| Perguntas avaliadas | 26 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 25 | | |
+| **Total** | 26 | | |
 
 ## Acurácia por tipo de pergunta
 
@@ -34,7 +34,7 @@
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos | 6 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
-| armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 6 | | |
+| armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos | 7 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
 ## Perguntas que falharam
@@ -69,6 +69,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_17` | armadilha | Quanto pagamos de ICMS em 2025? | | |
 | `aval_18` | armadilha | Quantas notas foram canceladas em 2025? | | |
 | `aval_19` | armadilha | Qual foi o total de descontos concedidos em 2025? | | |
+| `aval_26` | armadilha | Qual foi a taxa de cancelamento em 2025? | | |
 | `aval_20` | ranking_comparacao | Quais as top 5 categorias por margem no Nordeste em 2025? | | |
 | `aval_21` | ranking_comparacao | Quais os 5 estados com maior receita líquida em 2025? | | |
 | `aval_22` | ranking_comparacao | Quanto a receita líquida cresceu de 2024 para 2025, em percentual? | | |

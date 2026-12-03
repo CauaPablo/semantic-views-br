@@ -282,7 +282,11 @@ METRICS (
 
     vendas.taxa_devolucao_pct AS vendas.devolucoes / NULLIF(vendas.receita_bruta, 0) * 100
     WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
-    COMMENT = 'Devoluções sobre receita bruta, em %.'
+    COMMENT = 'Devoluções sobre receita bruta, em %.',
+
+    vendas.taxa_cancelamento_pct AS vendas.valor_cancelado / NULLIF(vendas.receita_bruta + vendas.valor_cancelado, 0) * 100
+    WITH SYNONYMS = ('taxa de cancelamento', '% de cancelamento', 'índice de cancelamento')
+    COMMENT = 'Valor cancelado sobre (receita bruta + valor cancelado), em %.'
 )
 
 COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
@@ -439,6 +443,19 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    guia_taxa_cancelamento_canal_2024 AS (
+        QUESTION 'Qual a taxa de cancelamento por canal em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+            AS taxa_cancelamento_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY taxa_cancelamento_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -600,6 +617,16 @@ AI_VERIFIED_QUERIES (
         QUESTION 'Qual foi o total de descontos concedidos em 2025?'
         SQL '
         SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_26_taxa_cancelamento_2025 AS (
+        QUESTION 'Qual foi a taxa de cancelamento em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+            AS taxa_cancelamento_pct
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
