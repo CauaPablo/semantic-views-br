@@ -160,7 +160,7 @@ O kit não usa nada marcado como preview privado. Se algum desses itens aparecer
 - **Dados param em 31/12/2025.** "Último trimestre" é contado a partir dessa data, por instrução na Semantic View. Se o modelo ignorar a instrução e usar a data de hoje, a resposta vem vazia; é uma das coisas que a avaliação pega.
 - **Uma linha por item.** Contar notas exige `COUNT(DISTINCT)`; a métrica `notas_emitidas` já faz isso, mas um SQL gerado fora da view pode errar.
 - **A nota da avaliação depende de um juiz LLM** (`sql_correctness` v3). Ela compara resultados, mas versões diferentes do juiz não são comparáveis entre si.
-- **Alguns pontos de sintaxe não têm exemplo na doc** e estão marcados com `TODO(verificar)` nos arquivos SQL (procure por essa string). Até alguém rodar numa conta real e confirmar, trate como não testados.
+- **Alguns pontos de sintaxe não têm exemplo na doc** e estão marcados com `TODO(verificar)` nos arquivos SQL (procure por essa string). Até alguém rodar numa conta real e confirmar, trate como não testados. O [roteiro da primeira rodada](docs/rodada-trial.md) diz o que tentar em cada um.
 - O agente responde só pelo Cortex Analyst. Não há busca em documentos (Cortex Search) nesta versão.
 
 ## English
