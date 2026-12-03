@@ -1,7 +1,7 @@
 # Contribua: adicione uma métrica ao kit
 
-> Texto da primeira issue do repositório. Copiar para o GitHub quando o repo for aberto.
-> Labels sugeridas: `nova-metrica`, `good first issue`.
+> Texto da primeira issue do repositório, aberta em 03/12/2026 como
+> [#3](https://github.com/CauaPablo/semantic-views-br/issues/3) com as labels `nova-metrica` e `good first issue`.
 
 O `semantic-views-br` tem hoje 19 métricas de vendas: receita bruta, deduções, receita líquida,
 impostos sobre venda, devoluções, margem bruta, ticket médio e outras. A ideia é crescer com

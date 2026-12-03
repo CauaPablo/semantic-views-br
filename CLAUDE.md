@@ -24,8 +24,8 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
    alíquota repete: "valores ilustrativos, não use como referência fiscal".
 5. **Custo baixo.** Warehouse X-SMALL, `AUTO_SUSPEND = 60`, tudo dentro do database `SVBR_DEMO`.
    `sql/99_cleanup.sql` derruba tudo.
-6. **Nunca rodar nada na conta Snowflake do autor.** O repo no GitHub é privado até o autor decidir
-   abrir. Push para ele foi autorizado (02/12/2026); mudanças novas entram por PR, uma feature por PR.
+6. **Nunca rodar nada na conta Snowflake do autor.** O repo no GitHub é público desde 03/12/2026.
+   A `main` é protegida: tudo entra por PR, uma feature por PR, com o check `sqlfluff` passando.
 
 ## Estrutura
 
