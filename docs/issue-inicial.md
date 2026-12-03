@@ -3,7 +3,7 @@
 > Texto da primeira issue do repositório. Copiar para o GitHub quando o repo for aberto.
 > Labels sugeridas: `nova-metrica`, `good first issue`.
 
-O `semantic-views-br` tem hoje 19 métricas de vendas: receita bruta, deduções, receita líquida,
+O `semantic-views-br` tem hoje 20 métricas de vendas: receita bruta, deduções, receita líquida,
 impostos sobre venda, devoluções, margem bruta, ticket médio e outras. A ideia é crescer com
 métricas que todo time de dados no Brasil acaba tendo que definir, **uma por PR, com pergunta de
 avaliação junto**.

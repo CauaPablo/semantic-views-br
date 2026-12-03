@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (12) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (25) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (13) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (26) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -148,6 +148,18 @@ guia:
       SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: guia_taxa_cancelamento_canal_2024
+    pergunta: "Qual a taxa de cancelamento por canal em 2024?"
+    sql: |
+      SELECT
+        canal,
+        ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+          AS taxa_cancelamento_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY canal
+      ORDER BY taxa_cancelamento_pct DESC
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -313,6 +325,16 @@ avaliacao:
     pergunta: "Qual foi o total de descontos concedidos em 2025?"
     sql: |
       SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_26_taxa_cancelamento_2025
+    tipo: armadilha
+    pergunta: "Qual foi a taxa de cancelamento em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+          AS taxa_cancelamento_pct
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
 

@@ -140,6 +140,17 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_taxa_cancelamento_canal_2024
+-- Qual a taxa de cancelamento por canal em 2024?
+SELECT
+    canal,
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY canal
+ORDER BY taxa_cancelamento_pct DESC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -272,6 +283,14 @@ WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 -- aval_19_descontos_2025 [armadilha]
 -- Qual foi o total de descontos concedidos em 2025?
 SELECT ROUND(SUM(vl_desconto), 2) AS descontos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_26_taxa_cancelamento_2025 [armadilha]
+-- Qual foi a taxa de cancelamento em 2025?
+SELECT
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 

@@ -38,7 +38,7 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
   - `05_avaliacao` avaliação do Cortex Analyst
   - `06_agente` Cortex Agent
   - `99_cleanup`
-- `eval/` — 25 perguntas com SQL esperado, config da avaliação, `RESULTADOS.md` (só números reais).
+- `eval/` — 26 perguntas com SQL esperado, config da avaliação, `RESULTADOS.md` (só números reais).
 - `docs/` — arquitetura, regras de negócio, roteiros de vídeo, `assets/` (GIFs e thumbnails).
 
 ## Regras de negócio (camada GOLD)
@@ -67,9 +67,9 @@ Snowflake Data Superhero: precisa mostrar domínio técnico real e ser fácil de
 
 ## Verified queries × avaliação
 
-- No Cortex Analyst, o conjunto de avaliação **são as próprias VQs da Semantic View**. Todas as 37
+- No Cortex Analyst, o conjunto de avaliação **são as próprias VQs da Semantic View**. Todas as 39
   ficam na cláusula `AI_VERIFIED_QUERIES` do `03`; o `eval/analyst_evaluation_config.yaml` seleciona as
-  25 de avaliação pelo texto da pergunta, e a Snowflake tira essas da view durante a rodada. As 12 de
+  26 de avaliação pelo texto da pergunta, e a Snowflake tira essas da view durante a rodada. As 13 de
   guia continuam guiando. Uma VQ guia **ou** serve de gabarito, nunca as duas na mesma rodada.
 - Fonte única: `eval/perguntas.yaml`. Depois de editar, rode `python3 eval/gerar_sql.py` (precisa de
   `pyyaml` e `sqlfluff`): ele reescreve o bloco entre marcadores do `03`, o `04` inteiro (gabarito
