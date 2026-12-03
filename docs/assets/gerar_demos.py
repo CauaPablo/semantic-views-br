@@ -79,11 +79,11 @@ def demo_cowork():
     b.append(f'<g opacity="0">{show(6.6)}{"".join(g)}</g>')
     # resposta
     r = [f'<rect x="24" y="362" width="620" height="100" rx="14" fill="{CARD}" stroke="{OK}" stroke-opacity="0.6"/>',
-         text(44, 392, "Receita líquida em 2025: R$ (valor da sua conta)", 17, TXT, 600),
+         text(44, 392, "Receita líquida em 2025: R$ 41.327.918,56", 17, TXT, 600),
          text(44, 418, "= receita bruta − ICMS − PIS − COFINS − devoluções − descontos", 14, DIM),
          text(44, 442, "Alíquotas ilustrativas, não use como referência fiscal.", 13, YEL)]
     b.append(f'<g opacity="0">{show(8.6)}{"".join(r)}</g>')
-    b.append(rodape(w, h, "Ilustração do fluxo. Rode o kit numa conta trial para ver os números de verdade."))
+    b.append(rodape(w, h, "Valores de exemplo. Rode o kit numa conta trial para ver os números da base sintética."))
     return svg(w, h, dur, "\n".join(b), "Demo: pergunta em português no agente, resposta com a receita líquida")
 
 
