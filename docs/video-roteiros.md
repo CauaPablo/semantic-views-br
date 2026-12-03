@@ -10,12 +10,34 @@ Três vídeos, gravados numa conta trial depois de rodar `00` → `06`. Regras p
 
 Os GIFs saem dos próprios vídeos com `ffmpeg` (paleta gerada por trecho, 12 fps, 960 px de largura).
 
+## Onde publicar
+
+Enquanto não há gravação, o README mostra três demos animadas em SVG (`docs/assets/demo-*.svg`,
+geradas por `python3 docs/assets/gerar_demos.py docs/assets`). Elas ilustram o fluxo sem número
+de verdade. Quando o vídeo de uma seção subir, ele entra acima da demo; a demo pode ficar como resumo.
+
+Os vídeos ficam **só no README**, sem YouTube. Para colocar um vídeo:
+
+1. Edite o `README.md` pelo site do GitHub (ícone de lápis).
+2. Arraste o `.mp4` para o editor, logo abaixo do marcador `<!-- VIDEO_... -->`. O GitHub sobe o
+   arquivo e insere um link `https://github.com/user-attachments/assets/...`, que vira player no README.
+3. Apague o marcador só depois que o link estiver lá, e faça o commit por PR.
+
+O GitHub limita o tamanho do vídeo enviado assim (no plano gratuito, 10 MB). Se passar, reduza:
+
+```bash
+ffmpeg -i demo.mp4 -vf "scale=1280:-1" -c:v libx264 -crf 28 -preset slow -an demo-leve.mp4
+```
+
+O `-an` tira o áudio: use só se o vídeo funcionar sem narração (legendas na tela). Com narração,
+troque `-an` por `-c:a aac -b:a 64k`.
+
 ---
 
 ## Vídeo 1 — Demo em 60 segundos
 
 **Onde entra no README:** seção "Demo em 60 segundos", no marcador `<!-- VIDEO_DEMO: ... -->`.
-A thumbnail vai em `docs/assets/thumb-demo.png`.
+A thumbnail vai em `docs/assets/thumb-demo.png` (aparece no README enquanto o vídeo não sobe).
 
 | Tempo | Tela | Narração |
 |---|---|---|
@@ -24,24 +46,7 @@ A thumbnail vai em `docs/assets/thumb-demo.png`.
 | 0:15–0:30 | CoWork, agente "Vendas Loja Exemplo". Digita: "Qual foi o faturamento líquido em 2025?" Resposta aparece. | "Aqui o agente usa uma Semantic View. Pergunto em português e ele responde [R$ X], dizendo que é receita líquida." |
 | 0:30–0:42 | Digita: "Quanto vendemos em SP no último trimestre?" | "'Quanto vendemos' é sinônimo de receita líquida, e 'último trimestre' conta a partir do fim da base. Sem eu explicar nada." |
 | 0:42–0:52 | Workspace com o `05`, resultado da acurácia por tipo | "E dá pra medir: 25 perguntas com gabarito, acurácia de [X%] nesta rodada." |
-| 0:52–1:00 | README no GitHub | "Dados sintéticos, open source, roda numa conta trial em 15 minutos. Link na descrição." |
-
-**Título do YouTube:** Receita líquida certa em português: Snowflake Semantic Views + CoWork em 60s
-
-**Descrição do YouTube:**
-
-```text
-Uma pergunta em português, a receita líquida certa: ICMS, PIS, COFINS, devoluções e descontos já
-descontados. É o kit open source semantic-views-br, com Snowflake Semantic Views, Cortex Analyst,
-Cortex Agent e Snowflake CoWork.
-
-Dados 100% sintéticos (empresa fictícia "Loja Exemplo"). Alíquotas ilustrativas, não use como
-referência fiscal.
-
-Código: https://github.com/CauaPablo/semantic-views-br
-
-#Snowflake #SemanticViews #CortexAnalyst #DataSuperhero
-```
+| 0:52–1:00 | README no GitHub | "Dados sintéticos, open source, roda numa conta trial em 15 minutos. O link está no README." |
 
 **GIF** (a pergunta no CoWork, para o marcador `<!-- GIF_COWORK: ... -->` na seção "Teste no CoWork"):
 
@@ -75,30 +80,6 @@ ffmpeg -ss 00:00:20 -i demo.mp4 -frames:v 1 -vf "scale=1280:-1" docs/assets/thum
 | 4:15–4:45 | Roda `06_agente.sql`, abre o CoWork e faz uma pergunta | "O 06 cria o agente. Ele aparece no CoWork e responde em português." |
 | 4:45–5:00 | Roda `99_cleanup.sql` | "Terminou? O 99 derruba tudo. Nada fica gastando crédito." |
 
-**Título do YouTube:** Snowflake Semantic Views do zero numa conta trial (quickstart semantic-views-br)
-
-**Descrição do YouTube:**
-
-```text
-Passo a passo para rodar o kit semantic-views-br numa conta trial do Snowflake: setup, dados
-sintéticos, Dynamic Tables, Semantic View, avaliação do Cortex Analyst e Cortex Agent no CoWork.
-
-00:00 O que vamos fazer
-00:20 Trazendo o repositório para uma Workspace
-00:50 00_setup
-01:30 01_dados_sinteticos
-02:15 02_pipeline (Dynamic Tables)
-02:50 03_semantic_view
-03:30 05_avaliacao
-04:15 06_agente e CoWork
-04:45 99_cleanup
-
-Use uma conta trial: o Cortex consome créditos.
-Dados 100% sintéticos. Alíquotas ilustrativas, não use como referência fiscal.
-
-Código: https://github.com/CauaPablo/semantic-views-br
-```
-
 **GIF** (opcional, a Semantic View respondendo no teste do `03`, para o marcador
 `<!-- GIF_SEMANTIC_VIEW: ... -->` na seção "Arquitetura"):
 
@@ -126,31 +107,6 @@ ffmpeg -ss 00:02:50 -t 10 -i quickstart.mp4 \
 | 6:30–7:15 | Uma falha específica e o ajuste (sinônimo ou instrução) | "Quando erra, o conserto é na view: um sinônimo, uma instrução, uma verified query de guia. Não no prompt do usuário." |
 | 7:15–7:45 | `CONTRIBUTING.md` | "Quer adicionar uma métrica? O CONTRIBUTING mostra o passo a passo. Abra uma issue." |
 
-**Título do YouTube:** Por dentro de uma Snowflake Semantic View: métricas, sinônimos e avaliação do Cortex Analyst
-
-**Descrição do YouTube:**
-
-```text
-Abrindo, cláusula por cláusula, a Semantic View do kit semantic-views-br: tabelas lógicas,
-relacionamentos, fatos, métricas, sinônimos em português, instruções personalizadas e verified
-queries. No fim, a avaliação do Cortex Analyst com 25 perguntas de gabarito e como corrigir quando
-ele erra.
-
-00:00 Introdução
-00:30 Tabelas e relacionamentos
-01:30 Fatos e métricas
-02:30 Sinônimos
-03:15 Instruções personalizadas
-04:15 Verified queries a partir de um YAML
-05:30 Avaliação
-06:30 Corrigindo uma falha
-07:15 Como contribuir
-
-Dados 100% sintéticos. Alíquotas ilustrativas, não use como referência fiscal.
-
-Código: https://github.com/CauaPablo/semantic-views-br
-```
-
 **GIF:** este vídeo não gera GIF para o README. Se quiser um para post, use o trecho de 1:30–2:30:
 
 ```bash
@@ -166,5 +122,6 @@ ffmpeg -ss 00:01:30 -t 10 -i por-dentro.mp4 \
 - [ ] Números da narração conferidos com a conta.
 - [ ] Identificador da conta e e-mail fora da tela.
 - [ ] GIFs abaixo de 10 MB (o GitHub não mostra acima disso). Se passar, baixe `fps` para 10 ou `scale` para 800.
+- [ ] Vídeo abaixo do limite de upload do GitHub.
 - [ ] Marcadores `<!-- VIDEO_... -->` e `<!-- GIF_... -->` substituídos pela mídia, não só apagados.
 - [ ] `eval/RESULTADOS.md` com os números da mesma rodada mostrada no vídeo.
