@@ -12,6 +12,10 @@ Os GIFs saem dos próprios vídeos com `ffmpeg` (paleta gerada por trecho, 12 fp
 
 ## Onde publicar
 
+Enquanto não há gravação, o README mostra três demos animadas em SVG (`docs/assets/demo-*.svg`,
+geradas por `python3 docs/assets/gerar_demos.py docs/assets`). Elas ilustram o fluxo sem número
+de verdade. Quando o vídeo de uma seção subir, ele entra acima da demo; a demo pode ficar como resumo.
+
 Os vídeos ficam **só no README**, sem YouTube. Para colocar um vídeo:
 
 1. Edite o `README.md` pelo site do GitHub (ícone de lápis).

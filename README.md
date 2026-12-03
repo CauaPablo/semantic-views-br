@@ -8,7 +8,7 @@ Kit de Snowflake Semantic Views para métricas de vendas brasileiras: a receita 
 ## Demo em 60 segundos
 
 <!-- VIDEO_DEMO: substituir pelo mp4 arrastado no editor do GitHub -->
-[![Demo de 60 segundos: pergunta em português no CoWork com a receita líquida certa](docs/assets/thumb-demo.png)](#demo-em-60-segundos)
+![Pergunta em português no agente: "faturamento líquido" vira a métrica receita_liquida, com o SQL e a resposta](docs/assets/demo-cowork.svg)
 
 ## O problema
 
@@ -57,6 +57,7 @@ Detalhes, decisões e o porquê de cada camada em [docs/arquitetura.md](docs/arq
 ## Quickstart em 15 minutos
 
 <!-- VIDEO_QUICKSTART: substituir pelo mp4 arrastado no editor do GitHub -->
+![Os scripts 00 a 06 rodados em ordem numa Workspace do Snowsight](docs/assets/demo-quickstart.svg)
 
 ### Pré-requisitos
 
@@ -106,7 +107,7 @@ Perguntas para testar:
 As respostas certas das quatro primeiras estão no `04_verified_queries.sql` (`aval_07`, `aval_08`, `aval_20` e `aval_15`).
 
 <!-- GIF_COWORK: substituir por docs/assets/cowork-pergunta.gif -->
-![Pergunta em português no CoWork respondida com a receita líquida](docs/assets/cowork-pergunta.gif)
+![Como a Semantic View traduz "Quanto vendemos em SP no último trimestre?" em métrica, filtro e período](docs/assets/demo-semantica.svg)
 
 ## Resultados da avaliação
 
