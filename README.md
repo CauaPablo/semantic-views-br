@@ -7,7 +7,7 @@ Kit de Snowflake Semantic Views para métricas de vendas brasileiras: a receita 
 
 ## Demo em 60 segundos
 
-<!-- VIDEO_DEMO: substituir pelo link do YouTube ou pelo mp4 arrastado no GitHub -->
+<!-- VIDEO_DEMO: substituir pelo mp4 arrastado no editor do GitHub -->
 [![Demo de 60 segundos: pergunta em português no CoWork com a receita líquida certa](docs/assets/thumb-demo.png)](#demo-em-60-segundos)
 
 ## O problema
@@ -51,12 +51,12 @@ flowchart LR
 
 Detalhes, decisões e o porquê de cada camada em [docs/arquitetura.md](docs/arquitetura.md).
 
-<!-- VIDEO_POR_DENTRO: substituir pelo link do YouTube do vídeo "Por dentro da Semantic View" -->
+<!-- VIDEO_POR_DENTRO: substituir pelo mp4 "Por dentro da Semantic View" arrastado no editor do GitHub -->
 <!-- GIF_SEMANTIC_VIEW: substituir por docs/assets/semantic-view-metrica.gif -->
 
 ## Quickstart em 15 minutos
 
-<!-- VIDEO_QUICKSTART: substituir pelo link do YouTube ou pelo mp4 arrastado no GitHub -->
+<!-- VIDEO_QUICKSTART: substituir pelo mp4 arrastado no editor do GitHub -->
 
 ### Pré-requisitos
 
