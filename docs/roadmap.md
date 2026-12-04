@@ -20,7 +20,7 @@ PR já marca o item com `[x]`.
 ## Métricas novas (sem mudar o gerador)
 
 - [ ] 01 Taxa de cancelamento % (valor cancelado ÷ (bruta + cancelado))
-- [ ] 02 Recorrência de cliente: % de clientes com 2+ notas emitidas no período
+- [x] 02 Recorrência de cliente: % de clientes com 2+ notas emitidas no período
 - [ ] 03 Clientes ativos (nº de clientes distintos com nota emitida)
 - [ ] 04 Receita líquida por cliente ativo
 - [ ] 05 Itens por nota (quantidade vendida ÷ notas emitidas)

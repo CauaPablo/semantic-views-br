@@ -140,6 +140,22 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_recorrencia_clientes_2024
+-- Qual o percentual de clientes que compraram mais de uma vez em 2024?
+WITH notas_por_cliente AS (
+    SELECT
+        cliente_id,
+        COUNT(DISTINCT nota_id) AS notas
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS
+    WHERE
+        nota_emitida
+        AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+    GROUP BY cliente_id
+)
+
+SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+FROM notas_por_cliente;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -351,3 +367,19 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_recorrencia_clientes_2025 [armadilha]
+-- Qual foi a taxa de recorrência de clientes em 2025?
+WITH notas_por_cliente AS (
+    SELECT
+        cliente_id,
+        COUNT(DISTINCT nota_id) AS notas
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS
+    WHERE
+        nota_emitida
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+    GROUP BY cliente_id
+)
+
+SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+FROM notas_por_cliente;
