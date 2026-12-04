@@ -34,6 +34,9 @@
 --   4. Dimensões com o mesmo nome em tabelas lógicas diferentes
 --      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
 --      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
+--   5. Subconsulta com CTE sobre tabela lógica (__vendas) nas VQs de recorrência
+--      de clientes (guia_recorrencia_clientes_2024 e aval_26): é SQL comum, mas
+--      a doc de VQ não mostra exemplo com WITH nem com COUNT_IF.
 --
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
@@ -296,7 +299,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -439,6 +443,20 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    guia_recorrencia_clientes_2024 AS (
+        QUESTION 'Qual o percentual de clientes que compraram mais de uma vez em 2024?'
+        SQL '
+        WITH notas_por_cliente AS (
+          SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+          FROM __vendas
+          WHERE nota_emitida
+            AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY cliente_id
+        )
+        SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+        FROM notas_por_cliente
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -679,6 +697,20 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_recorrencia_clientes_2025 AS (
+        QUESTION 'Qual foi a taxa de recorrência de clientes em 2025?'
+        SQL '
+        WITH notas_por_cliente AS (
+          SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+          FROM __vendas
+          WHERE nota_emitida
+            AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY cliente_id
+        )
+        SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+        FROM notas_por_cliente
     '
     )
 )

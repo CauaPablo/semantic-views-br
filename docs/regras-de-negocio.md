@@ -21,9 +21,16 @@ modelo, não a regra.
 | CMV | (quantidade − quantidade devolvida) × custo unitário | `VL_CMV` |
 | Margem bruta | Receita líquida − CMV | `VL_MARGEM_BRUTA` |
 | Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
+| Taxa de recorrência de clientes | Clientes com 2 ou mais notas **emitidas** no período ÷ clientes com 1 ou mais notas emitidas no período, × 100 | verified query (ver abaixo) |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.
+
+**Recorrência não é métrica da Semantic View.** Ela precisa agregar duas vezes (notas por cliente,
+depois clientes por faixa), e uma métrica da view só faz uma agregação. Por isso ela vive como
+verified query (`guia_recorrencia_clientes_2024`, com `aval_26_recorrencia_clientes_2025` na
+avaliação) e como regra no `AI_SQL_GENERATION`. Notas canceladas não contam, e o denominador é só
+quem comprou no período, não a base cadastrada.
 
 Convenções que a Semantic View vai assumir:
 
