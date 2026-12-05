@@ -35,6 +35,9 @@
 --      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
 --      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
 --
+--   5. clientes_ativos usa COUNT(DISTINCT IFF(...)) sobre a dimensão
+--      vendas.cliente_id, o mesmo padrão de notas_emitidas (ver ponto 1).
+--
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
 -- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
@@ -272,6 +275,10 @@ METRICS (
     WITH SYNONYMS = ('cancelamentos', 'pedidos cancelados')
     COMMENT = 'Número de notas fiscais canceladas.',
 
+    vendas.clientes_ativos AS COUNT(DISTINCT IFF(vendas.nota_emitida, vendas.cliente_id, NULL))
+    WITH SYNONYMS = ('clientes que compraram', 'base ativa', 'quantidade de clientes', 'número de clientes', 'clientes compradores')
+    COMMENT = 'Número de clientes distintos com pelo menos uma nota emitida no período. Notas canceladas não contam.',
+
     vendas.ticket_medio AS vendas.receita_liquida / NULLIF(vendas.notas_emitidas, 0)
     WITH SYNONYMS = ('valor médio por pedido', 'ticket', 'valor médio da nota')
     COMMENT = 'Receita líquida dividida pelo número de notas emitidas.',
@@ -296,7 +303,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. "Clientes ativos" (ou "clientes que compraram", "quantos clientes") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta; não use a contagem da tabela clientes.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -439,6 +447,15 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    guia_clientes_ativos_2024 AS (
+        QUESTION 'Quantos clientes compraram em 2024?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -679,6 +696,15 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_clientes_ativos_2025 AS (
+        QUESTION 'Quantos clientes ativos tivemos em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )

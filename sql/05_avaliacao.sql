@@ -4,13 +4,13 @@
 --
 -- Como funciona (doc de Cortex Analyst evaluations):
 --   - O conjunto de avaliação são as verified queries da própria view. O
---     eval/analyst_evaluation_config.yaml seleciona as 25 do grupo "avaliacao".
---   - Durante a rodada, a Snowflake tira essas 25 de uma cópia temporária da
---     view; as 12 de "guia" continuam guiando. O Analyst gera o SQL de cada
+--     eval/analyst_evaluation_config.yaml seleciona as 26 do grupo "avaliacao".
+--   - Durante a rodada, a Snowflake tira essas 26 de uma cópia temporária da
+--     view; as 13 de "guia" continuam guiando. O Analyst gera o SQL de cada
 --     pergunta e um juiz LLM compara o RESULTADO com o do gabarito.
 --   - A rodada roda em tasks, em segundo plano. Leva alguns minutos.
 --
--- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 25 perguntas
+-- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 26 perguntas
 -- consomem créditos de Cortex. Rode numa conta trial.
 --
 -- Docs consultadas:
@@ -247,6 +247,11 @@ FROM (
         'aval_25_pf_vs_pj_trimestre_2025',
         'ranking_comparacao',
         'Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.'
+    ),
+    (
+        'aval_26_clientes_ativos_2025',
+        'direta',
+        'Quantos clientes ativos tivemos em 2025?'
     )
     -- <<< PERGUNTAS <<<
 );
