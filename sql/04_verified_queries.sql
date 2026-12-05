@@ -140,6 +140,14 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_clientes_ativos_2024
+-- Quantos clientes compraram em 2024?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -351,3 +359,11 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_clientes_ativos_2025 [direta]
+-- Quantos clientes ativos tivemos em 2025?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31';

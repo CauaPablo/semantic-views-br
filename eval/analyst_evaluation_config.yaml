@@ -45,6 +45,7 @@ evaluation:
       - Qual canal teve a maior taxa de devolução em 2025?
       - Qual mês de 2025 teve a maior receita líquida?
       - Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.
+      - Quantos clientes ativos tivemos em 2025?
   # <<< fim da lista gerada
 metrics:
   # Versão fixada para a nota não mudar quando a Snowflake trocar o juiz padrão.
