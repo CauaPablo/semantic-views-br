@@ -21,20 +21,20 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 12 |
-| Perguntas avaliadas | 25 |
+| Verified queries de guia na view | 13 |
+| Perguntas avaliadas | 26 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 25 | | |
+| **Total** | 26 | | |
 
 ## Acurácia por tipo de pergunta
 
 | Tipo | O que testa | Perguntas | Acertos | Acurácia |
 |---|---|---:|---:|---:|
-| direta | métrica e período explícitos | 6 | | |
+| direta | métrica e período explícitos, receita por cliente ativo | 7 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
 | armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 6 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
@@ -58,6 +58,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_04` | direta | Quantas notas fiscais foram emitidas em 2025? | | |
 | `aval_05` | direta | Qual foi o ticket médio em 2025? | | |
 | `aval_06` | direta | Qual foi a receita líquida em dezembro de 2025? | | |
+| `aval_26` | direta | Quanto cada cliente ativo gerou de receita em média em 2025? | | |
 | `aval_07` | sinonimo | Qual foi o faturamento líquido em 2025? | | |
 | `aval_08` | sinonimo | Quanto vendemos em SP no último trimestre? | | |
 | `aval_09` | sinonimo | Qual o faturamento do estado do Rio de Janeiro em 2025? | | |

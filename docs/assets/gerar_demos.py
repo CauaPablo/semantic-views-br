@@ -93,9 +93,9 @@ def demo_quickstart():
         ("00_setup.sql", "role, warehouse X-SMALL (suspende em 60 s), database SVBR_DEMO"),
         ("01_dados_sinteticos.sql", "Loja Exemplo: clientes, produtos, notas, itens, devoluções"),
         ("02_pipeline.sql", "Dynamic Tables RAW → SILVER → GOLD com a regra de receita"),
-        ("03_semantic_view.sql", "VENDAS_BR: 19 métricas, sinônimos PT-BR, 37 verified queries"),
+        ("03_semantic_view.sql", "VENDAS_BR: 21 métricas, sinônimos PT-BR, 39 verified queries"),
         ("04_verified_queries.sql", "gabarito executável das perguntas"),
-        ("05_avaliacao.sql", "Cortex Analyst responde as 25 perguntas, acurácia por tipo"),
+        ("05_avaliacao.sql", "Cortex Analyst responde as 26 perguntas, acurácia por tipo"),
         ("06_agente.sql", "AGENTE_VENDAS_BR pronto para perguntar no CoWork"),
         ("99_cleanup.sql", "quando terminar: derruba tudo"),
     ]
