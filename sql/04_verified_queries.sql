@@ -78,6 +78,14 @@ SELECT
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
+-- guia_itens_por_nota_2024
+-- Qual o número médio de itens por nota em 2024?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- guia_ticket_medio_mensal_2024
 -- Qual o ticket médio por mês em 2024?
 SELECT
@@ -351,3 +359,11 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_pecas_por_pedido_2025 [sinonimo]
+-- Em média, quantas peças cada pedido teve em 2025?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';

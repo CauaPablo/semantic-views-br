@@ -247,6 +247,11 @@ FROM (
         'aval_25_pf_vs_pj_trimestre_2025',
         'ranking_comparacao',
         'Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.'
+    ),
+    (
+        'aval_26_pecas_por_pedido_2025',
+        'sinonimo',
+        'Em média, quantas peças cada pedido teve em 2025?'
     )
     -- <<< PERGUNTAS <<<
 );
