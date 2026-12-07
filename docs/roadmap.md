@@ -23,7 +23,7 @@ PR já marca o item com `[x]`.
 - [ ] 02 Recorrência de cliente: % de clientes com 2+ notas emitidas no período
 - [ ] 03 Clientes ativos (nº de clientes distintos com nota emitida)
 - [ ] 04 Receita líquida por cliente ativo
-- [ ] 05 Itens por nota (quantidade vendida ÷ notas emitidas)
+- [x] 05 Itens por nota (quantidade vendida ÷ notas emitidas)
 - [ ] 06 Preço médio praticado (receita bruta ÷ quantidade vendida)
 - [ ] 07 Desconto médio % (descontos ÷ receita bruta)
 - [ ] 08 Carga tributária % (impostos sobre venda ÷ receita bruta)

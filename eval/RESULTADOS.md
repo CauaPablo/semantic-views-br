@@ -21,21 +21,21 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 12 |
-| Perguntas avaliadas | 25 |
+| Verified queries de guia na view | 13 |
+| Perguntas avaliadas | 26 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 25 | | |
+| **Total** | 26 | | |
 
 ## Acurácia por tipo de pergunta
 
 | Tipo | O que testa | Perguntas | Acertos | Acurácia |
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos | 6 | | |
-| sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
+| sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 8 | | |
 | armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 6 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
