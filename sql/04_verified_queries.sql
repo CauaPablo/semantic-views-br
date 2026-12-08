@@ -78,6 +78,12 @@ SELECT
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
+-- guia_preco_medio_praticado_2024
+-- Qual o preço médio praticado por unidade em 2024?
+SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- guia_ticket_medio_mensal_2024
 -- Qual o ticket médio por mês em 2024?
 SELECT
@@ -181,6 +187,12 @@ WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-12-01' AND '2025-12-31';
+
+-- aval_26_preco_medio_2025 [direta]
+-- Qual foi o preço médio por unidade vendida em 2025?
+SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
 -- aval_07_faturamento_liquido_2025 [sinonimo]
 -- Qual foi o faturamento líquido em 2025?

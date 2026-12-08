@@ -154,6 +154,11 @@ FROM (
         'Qual foi a receita líquida em dezembro de 2025?'
     ),
     (
+        'aval_26_preco_medio_2025',
+        'direta',
+        'Qual foi o preço médio por unidade vendida em 2025?'
+    ),
+    (
         'aval_07_faturamento_liquido_2025',
         'sinonimo',
         'Qual foi o faturamento líquido em 2025?'
