@@ -2,9 +2,9 @@
 #
 # Formato da doc: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 # O conjunto de avaliação são as verified queries da própria Semantic View.
-# A lista abaixo seleciona as 25 do grupo "avaliacao" de eval/perguntas.yaml;
+# A lista abaixo seleciona as 26 do grupo "avaliacao" de eval/perguntas.yaml;
 # durante a rodada, a Snowflake tira essas VQs de uma cópia temporária da view,
-# e as 12 de "guia" continuam guiando o Analyst.
+# e as 13 de "guia" continuam guiando o Analyst.
 #
 # A lista entre "verified_queries:" e o marcador de fim é GERADA por
 # eval/gerar_sql.py. Não edite à mão.
@@ -39,6 +39,7 @@ evaluation:
       - Quanto pagamos de ICMS em 2025?
       - Quantas notas foram canceladas em 2025?
       - Qual foi o total de descontos concedidos em 2025?
+      - Qual foi o desconto médio em percentual em 2025?
       - Quais as top 5 categorias por margem no Nordeste em 2025?
       - Quais os 5 estados com maior receita líquida em 2025?
       - Quanto a receita líquida cresceu de 2024 para 2025, em percentual?

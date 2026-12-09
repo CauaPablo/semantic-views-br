@@ -282,7 +282,11 @@ METRICS (
 
     vendas.taxa_devolucao_pct AS vendas.devolucoes / NULLIF(vendas.receita_bruta, 0) * 100
     WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
-    COMMENT = 'Devoluções sobre receita bruta, em %.'
+    COMMENT = 'Devoluções sobre receita bruta, em %.',
+
+    vendas.desconto_medio_pct AS vendas.descontos / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('desconto médio', '% de desconto', 'percentual de desconto', 'taxa de desconto')
+    COMMENT = 'Descontos concedidos sobre receita bruta, em %. A base é a receita bruta, não a líquida.'
 )
 
 COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
@@ -296,7 +300,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -392,6 +397,18 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY canal
         ORDER BY taxa_devolucao_pct DESC
+    '
+    ),
+    guia_desconto_medio_categoria_2024 AS (
+        QUESTION 'Qual o desconto médio percentual por categoria em 2024?'
+        SQL '
+        SELECT
+          categoria,
+          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY categoria
+        ORDER BY desconto_medio_pct DESC
     '
     ),
     guia_margem_por_categoria_2024 AS (
@@ -600,6 +617,15 @@ AI_VERIFIED_QUERIES (
         QUESTION 'Qual foi o total de descontos concedidos em 2025?'
         SQL '
         SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_26_desconto_medio_2025 AS (
+        QUESTION 'Qual foi o desconto médio em percentual em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '

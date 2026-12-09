@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (12) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (25) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (13) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (26) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -105,6 +105,17 @@ guia:
       WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
       GROUP BY canal
       ORDER BY taxa_devolucao_pct DESC
+
+  - id: guia_desconto_medio_categoria_2024
+    pergunta: "Qual o desconto médio percentual por categoria em 2024?"
+    sql: |
+      SELECT
+        categoria,
+        ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY categoria
+      ORDER BY desconto_medio_pct DESC
 
   - id: guia_margem_por_categoria_2024
     pergunta: "Qual a margem bruta e a margem bruta percentual por categoria em 2024?"
@@ -313,6 +324,15 @@ avaliacao:
     pergunta: "Qual foi o total de descontos concedidos em 2025?"
     sql: |
       SELECT ROUND(SUM(valor_desconto_item), 2) AS descontos
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_26_desconto_medio_2025
+    tipo: armadilha
+    pergunta: "Qual foi o desconto médio em percentual em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
 
