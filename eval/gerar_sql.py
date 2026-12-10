@@ -153,8 +153,8 @@ def main() -> None:
     perguntas = [vq["pergunta"] for vq in vqs]
     if len(set(ids)) != len(ids) or len(set(perguntas)) != len(perguntas):
         sys.exit("IDs e perguntas precisam ser únicos.")
-    if len(dados["avaliacao"]) != 25:
-        print(f"Aviso: {len(dados['avaliacao'])} perguntas de avaliação (o kit usa 25).")
+    if len(dados["avaliacao"]) != 26:
+        print(f"Aviso: {len(dados['avaliacao'])} perguntas de avaliação (o kit usa 26).")
 
     texto = SQL_03.read_text(encoding="utf-8")
     if INICIO not in texto or FIM not in texto:

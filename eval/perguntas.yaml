@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (12) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (25) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (13) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (26) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -148,6 +148,17 @@ guia:
       SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: guia_carga_tributaria_canal_2024
+    pergunta: "Qual a carga tributária percentual por canal de venda em 2024?"
+    sql: |
+      SELECT
+        canal,
+        ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY canal
+      ORDER BY carga_tributaria_pct DESC
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -393,3 +404,12 @@ avaliacao:
       WHERE c.ano = 2025
       GROUP BY c.trimestre, cl.tipo_pessoa
       ORDER BY c.trimestre, cl.tipo_pessoa
+
+  - id: aval_26_carga_tributaria_2025
+    tipo: armadilha
+    pergunta: "Qual foi a carga tributária em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'

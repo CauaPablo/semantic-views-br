@@ -26,7 +26,7 @@ PR já marca o item com `[x]`.
 - [ ] 05 Itens por nota (quantidade vendida ÷ notas emitidas)
 - [ ] 06 Preço médio praticado (receita bruta ÷ quantidade vendida)
 - [ ] 07 Desconto médio % (descontos ÷ receita bruta)
-- [ ] 08 Carga tributária % (impostos sobre venda ÷ receita bruta)
+- [x] 08 Carga tributária % (impostos sobre venda ÷ receita bruta)
 - [ ] 09 Markup (receita líquida ÷ CMV)
 - [ ] 10 Participação % da receita líquida (share por canal, UF, categoria), com VQ de exemplo
 - [ ] 11 Crescimento mês contra mês e ano contra ano como verified queries de guia
