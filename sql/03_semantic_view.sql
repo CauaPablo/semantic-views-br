@@ -282,7 +282,11 @@ METRICS (
 
     vendas.taxa_devolucao_pct AS vendas.devolucoes / NULLIF(vendas.receita_bruta, 0) * 100
     WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
-    COMMENT = 'Devoluções sobre receita bruta, em %.'
+    COMMENT = 'Devoluções sobre receita bruta, em %.',
+
+    vendas.carga_tributaria_pct AS vendas.impostos_sobre_venda / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('carga tributária', '% de impostos', 'percentual de impostos', 'peso dos impostos')
+    COMMENT = 'ICMS + PIS + COFINS ilustrativos sobre receita bruta, em %. A base é a receita bruta, não a líquida. Valores ilustrativos, não use como referência fiscal.'
 )
 
 COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
@@ -296,7 +300,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Alíquotas ilustrativas.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -439,6 +444,18 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    guia_carga_tributaria_canal_2024 AS (
+        QUESTION 'Qual a carga tributária percentual por canal de venda em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY carga_tributaria_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -679,6 +696,15 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_carga_tributaria_2025 AS (
+        QUESTION 'Qual foi a carga tributária em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )

@@ -21,14 +21,14 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 12 |
-| Perguntas avaliadas | 25 |
+| Verified queries de guia na view | 13 |
+| Perguntas avaliadas | 26 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 25 | | |
+| **Total** | 26 | | |
 
 ## Acurácia por tipo de pergunta
 
@@ -36,7 +36,7 @@
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos | 6 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
-| armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 6 | | |
+| armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos | 7 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
 ## Perguntas que falharam
@@ -77,6 +77,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_23` | ranking_comparacao | Qual canal teve a maior taxa de devolução em 2025? | | |
 | `aval_24` | ranking_comparacao | Qual mês de 2025 teve a maior receita líquida? | | |
 | `aval_25` | ranking_comparacao | Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025. | | |
+| `aval_26` | armadilha | Qual foi a carga tributária em 2025? | | |
 
 ## Histórico
 

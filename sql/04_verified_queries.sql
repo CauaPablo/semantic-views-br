@@ -140,6 +140,16 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_carga_tributaria_canal_2024
+-- Qual a carga tributária percentual por canal de venda em 2024?
+SELECT
+    canal,
+    ROUND(SUM(vl_impostos) / NULLIF(SUM(vl_receita_bruta), 0) * 100, 2) AS carga_tributaria_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY canal
+ORDER BY carga_tributaria_pct DESC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -351,3 +361,9 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_carga_tributaria_2025 [armadilha]
+-- Qual foi a carga tributária em 2025?
+SELECT ROUND(SUM(vl_impostos) / NULLIF(SUM(vl_receita_bruta), 0) * 100, 2) AS carga_tributaria_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
