@@ -112,6 +112,17 @@ WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 GROUP BY p.categoria
 ORDER BY margem_bruta DESC;
 
+-- guia_markup_por_categoria_2024
+-- Qual o markup por categoria em 2024?
+SELECT
+    p.categoria,
+    ROUND(SUM(v.vl_receita_liquida) / NULLIF(SUM(v.vl_cmv), 0), 2) AS markup
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY p.categoria
+ORDER BY markup DESC;
+
 -- guia_receita_pj_2024
 -- Qual a receita líquida de clientes pessoa jurídica em 2024?
 SELECT ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida
@@ -351,3 +362,9 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_markup_2025 [armadilha]
+-- Qual foi o markup da loja em 2025?
+SELECT ROUND(SUM(vl_receita_liquida) / NULLIF(SUM(vl_cmv), 0), 2) AS markup
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';

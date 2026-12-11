@@ -2,9 +2,9 @@
 #
 # Formato da doc: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 # O conjunto de avaliação são as verified queries da própria Semantic View.
-# A lista abaixo seleciona as 25 do grupo "avaliacao" de eval/perguntas.yaml;
+# A lista abaixo seleciona as 26 do grupo "avaliacao" de eval/perguntas.yaml;
 # durante a rodada, a Snowflake tira essas VQs de uma cópia temporária da view,
-# e as 12 de "guia" continuam guiando o Analyst.
+# e as 13 de "guia" continuam guiando o Analyst.
 #
 # A lista entre "verified_queries:" e o marcador de fim é GERADA por
 # eval/gerar_sql.py. Não edite à mão.
@@ -45,6 +45,7 @@ evaluation:
       - Qual canal teve a maior taxa de devolução em 2025?
       - Qual mês de 2025 teve a maior receita líquida?
       - Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.
+      - Qual foi o markup da loja em 2025?
   # <<< fim da lista gerada
 metrics:
   # Versão fixada para a nota não mudar quando a Snowflake trocar o juiz padrão.
