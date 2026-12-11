@@ -21,6 +21,7 @@ modelo, não a regra.
 | CMV | (quantidade − quantidade devolvida) × custo unitário | `VL_CMV` |
 | Margem bruta | Receita líquida − CMV | `VL_MARGEM_BRUTA` |
 | Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
+| Markup | Receita líquida ÷ CMV, em múltiplo (1,8 = vende por 1,8 vez o custo; não é percentual nem a margem) | calculado na Semantic View |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.

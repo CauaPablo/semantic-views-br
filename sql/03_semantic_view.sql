@@ -282,7 +282,11 @@ METRICS (
 
     vendas.taxa_devolucao_pct AS vendas.devolucoes / NULLIF(vendas.receita_bruta, 0) * 100
     WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
-    COMMENT = 'Devoluções sobre receita bruta, em %.'
+    COMMENT = 'Devoluções sobre receita bruta, em %.',
+
+    vendas.markup AS vendas.receita_liquida / NULLIF(vendas.cmv, 0)
+    WITH SYNONYMS = ('markup sobre o custo', 'multiplicador sobre o custo', 'fator de markup', 'quantas vezes o custo')
+    COMMENT = 'Receita líquida dividida pelo CMV, em múltiplo (1,8 = vende por 1,8 vez o custo). Não é percentual e não é a margem.'
 )
 
 COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
@@ -296,7 +300,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -406,6 +411,19 @@ AI_VERIFIED_QUERIES (
         WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY p.categoria
         ORDER BY margem_bruta DESC
+    '
+    ),
+    guia_markup_por_categoria_2024 AS (
+        QUESTION 'Qual o markup por categoria em 2024?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.receita_liquida_item) / NULLIF(SUM(v.cmv_item), 0), 2) AS markup
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY markup DESC
     '
     ),
     guia_receita_pj_2024 AS (
@@ -679,6 +697,14 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_markup_2025 AS (
+        QUESTION 'Qual foi o markup da loja em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item) / NULLIF(SUM(cmv_item), 0), 2) AS markup
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )
