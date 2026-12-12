@@ -45,7 +45,7 @@ A thumbnail vai em `docs/assets/thumb-demo.png` (aparece no README enquanto o v�
 | 0:06–0:15 | Tabela `GOLD.FATO_VENDAS` com as colunas `vl_receita_bruta`, `vl_impostos`, `vl_devolucao`, `vl_receita_liquida` destacadas | "No Brasil, receita líquida é a bruta menos ICMS, PIS, COFINS, devoluções e descontos. Um LLM olhando a tabela não sabe disso." |
 | 0:15–0:30 | CoWork, agente "Vendas Loja Exemplo". Digita: "Qual foi o faturamento líquido em 2025?" Resposta aparece. | "Aqui o agente usa uma Semantic View. Pergunto em português e ele responde [R$ X], dizendo que é receita líquida." |
 | 0:30–0:42 | Digita: "Quanto vendemos em SP no último trimestre?" | "'Quanto vendemos' é sinônimo de receita líquida, e 'último trimestre' conta a partir do fim da base. Sem eu explicar nada." |
-| 0:42–0:52 | Workspace com o `05`, resultado da acurácia por tipo | "E dá pra medir: 25 perguntas com gabarito, acurácia de [X%] nesta rodada." |
+| 0:42–0:52 | Workspace com o `05`, resultado da acurácia por tipo | "E dá pra medir: 26 perguntas com gabarito, acurácia de [X%] nesta rodada." |
 | 0:52–1:00 | README no GitHub | "Dados sintéticos, open source, roda numa conta trial em 15 minutos. O link está no README." |
 
 **GIF** (a pergunta no CoWork, para o marcador `<!-- GIF_COWORK: ... -->` na seção "Teste no CoWork"):
@@ -75,8 +75,8 @@ ffmpeg -ss 00:00:20 -i demo.mp4 -frames:v 1 -vf "scale=1280:-1" docs/assets/thum
 | 0:50–1:30 | Roda `00_setup.sql` inteiro | "O 00 cria uma role, um warehouse X-SMALL que suspende em 60 segundos e o database SVBR_DEMO. Precisa de ACCOUNTADMIN só aqui." |
 | 1:30–2:15 | Roda `01_dados_sinteticos.sql`, mostra a contagem final | "O 01 gera os dados com semente fixa. Todo mundo que roda tem exatamente os mesmos números: [N] notas, [N] itens." |
 | 2:15–2:50 | Roda `02_pipeline.sql`, abre o grafo de Dynamic Tables | "O 02 cria o pipeline em Dynamic Tables. A regra de receita líquida mora na GOLD. A checagem do fim mostra diferença zero." |
-| 2:50–3:30 | Roda `03_semantic_view.sql`, depois a consulta de teste com `SEMANTIC_VIEW()` | "O 03 é a Semantic View: 19 métricas, sinônimos em português, instruções e 37 verified queries." |
-| 3:30–4:15 | Sobe o YAML no stage pela UI, roda o `05` (START, STATUS, resultado) | "O 05 roda a avaliação do Cortex Analyst com as 25 perguntas de gabarito. Aqui deu [X%]." |
+| 2:50–3:30 | Roda `03_semantic_view.sql`, depois a consulta de teste com `SEMANTIC_VIEW()` | "O 03 é a Semantic View: 19 métricas, sinônimos em português, instruções e 39 verified queries." |
+| 3:30–4:15 | Sobe o YAML no stage pela UI, roda o `05` (START, STATUS, resultado) | "O 05 roda a avaliação do Cortex Analyst com as 26 perguntas de gabarito. Aqui deu [X%]." |
 | 4:15–4:45 | Roda `06_agente.sql`, abre o CoWork e faz uma pergunta | "O 06 cria o agente. Ele aparece no CoWork e responde em português." |
 | 4:45–5:00 | Roda `99_cleanup.sql` | "Terminou? O 99 derruba tudo. Nada fica gastando crédito." |
 
@@ -103,7 +103,7 @@ ffmpeg -ss 00:02:50 -t 10 -i quickstart.mp4 \
 | 2:30–3:15 | `WITH SYNONYMS` de `receita_liquida` | "Os sinônimos são o português do time: faturamento, venda líquida, quanto vendemos. É isso que faz 'faturamento' cair na métrica certa." |
 | 3:15–4:15 | `AI_SQL_GENERATION` e `AI_QUESTION_CATEGORIZATION` | "Instruções em texto: receita sem qualificador é líquida; período relativo conta a partir de 31/12/2025, porque a base não anda com o relógio; pergunta fora do escopo é recusada." |
 | 4:15–5:30 | `eval/perguntas.yaml` → `gerar_sql.py` → bloco `AI_VERIFIED_QUERIES` | "As verified queries saem de um YAML só. Doze guiam o modelo, vinte e cinco viram gabarito. O script gera o bloco da view, o gabarito físico e o config da avaliação." |
-| 5:30–6:30 | `05_avaliacao.sql`, resultado por tipo e a lista de falhas | "Na avaliação, a Snowflake tira as 25 de gabarito de uma cópia da view e pergunta. Aqui está a acurácia por tipo: [números]. E aqui as que erraram, com o SQL gerado ao lado do esperado." |
+| 5:30–6:30 | `05_avaliacao.sql`, resultado por tipo e a lista de falhas | "Na avaliação, a Snowflake tira as 26 de gabarito de uma cópia da view e pergunta. Aqui está a acurácia por tipo: [números]. E aqui as que erraram, com o SQL gerado ao lado do esperado." |
 | 6:30–7:15 | Uma falha específica e o ajuste (sinônimo ou instrução) | "Quando erra, o conserto é na view: um sinônimo, uma instrução, uma verified query de guia. Não no prompt do usuário." |
 | 7:15–7:45 | `CONTRIBUTING.md` | "Quer adicionar uma métrica? O CONTRIBUTING mostra o passo a passo. Abra uma issue." |
 
