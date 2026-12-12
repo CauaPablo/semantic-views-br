@@ -140,6 +140,18 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_participacao_canal_2024
+-- Qual a participação de cada canal na receita líquida em 2024?
+SELECT
+    canal,
+    ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida,
+    ROUND(SUM(vl_receita_liquida) / NULLIF(SUM(SUM(vl_receita_liquida)) OVER (), 0) * 100, 2)
+        AS participacao_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY canal
+ORDER BY participacao_pct DESC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -351,3 +363,15 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_26_participacao_categoria_2025 [ranking_comparacao]
+-- Qual a participação percentual de cada categoria de produto na receita líquida de 2025?
+SELECT
+    p.categoria,
+    ROUND(SUM(v.vl_receita_liquida) / NULLIF(SUM(SUM(v.vl_receita_liquida)) OVER (), 0) * 100, 2)
+        AS participacao_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+GROUP BY p.categoria
+ORDER BY participacao_pct DESC;

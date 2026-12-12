@@ -31,6 +31,10 @@ Convenções que a Semantic View vai assumir:
 - Sem período na pergunta = **últimos 12 meses com dados** (até a última data de emissão da base).
   Os dados sintéticos vão de 01/01/2024 a 31/12/2025 e não andam com o relógio, então "últimos 12
   meses" contado a partir de hoje daria vazio.
+- **Participação %** de um grupo (canal, UF, região, categoria) = receita líquida do grupo ÷ receita
+  líquida total do mesmo período × 100. Não é métrica da Semantic View: o total precisa de função de
+  janela (`SUM(SUM(...)) OVER ()`), então ela vive nas verified queries `guia_participacao_canal_2024`
+  e `aval_26_participacao_categoria_2025` e na instrução 10 do `AI_SQL_GENERATION`.
 
 ## Alíquotas ilustrativas
 

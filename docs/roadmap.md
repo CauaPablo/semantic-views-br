@@ -28,7 +28,7 @@ PR já marca o item com `[x]`.
 - [ ] 07 Desconto médio % (descontos ÷ receita bruta)
 - [ ] 08 Carga tributária % (impostos sobre venda ÷ receita bruta)
 - [ ] 09 Markup (receita líquida ÷ CMV)
-- [ ] 10 Participação % da receita líquida (share por canal, UF, categoria), com VQ de exemplo
+- [x] 10 Participação % da receita líquida (share por canal, UF, categoria), com VQ de exemplo
 - [ ] 11 Crescimento mês contra mês e ano contra ano como verified queries de guia
 - [ ] 12 Receita líquida acumulada no ano (YTD) como verified query de guia
 - [ ] 13 Curva ABC de produtos (verified query: classe A/B/C por receita líquida acumulada)
