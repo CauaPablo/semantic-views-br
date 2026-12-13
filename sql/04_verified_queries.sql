@@ -140,6 +140,47 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_crescimento_mensal_2024
+-- Qual o crescimento da receita líquida de cada mês de 2024 contra o mês anterior?
+WITH mensal AS (
+    SELECT
+        c.ano_mes,
+        ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+    INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+    WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+    GROUP BY c.ano_mes
+)
+
+SELECT
+    ano_mes,
+    receita_liquida,
+    ROUND((receita_liquida / NULLIF(LAG(receita_liquida) OVER (ORDER BY ano_mes), 0) - 1) * 100, 2)
+        AS crescimento_mes_anterior_pct
+FROM mensal
+ORDER BY ano_mes;
+
+-- guia_crescimento_trimestre_ano_contra_ano
+-- Qual o crescimento da receita líquida de cada trimestre de 2025 contra o mesmo trimestre de 2024?
+WITH trimestral AS (
+    SELECT
+        c.trimestre,
+        ROUND(SUM(IFF(c.ano = 2024, v.vl_receita_liquida, 0)), 2) AS receita_liquida_2024,
+        ROUND(SUM(IFF(c.ano = 2025, v.vl_receita_liquida, 0)), 2) AS receita_liquida_2025
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+    INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+    WHERE v.data_emissao BETWEEN '2024-01-01' AND '2025-12-31'
+    GROUP BY c.trimestre
+)
+
+SELECT
+    trimestre,
+    receita_liquida_2024,
+    receita_liquida_2025,
+    ROUND((receita_liquida_2025 / NULLIF(receita_liquida_2024, 0) - 1) * 100, 2) AS crescimento_ano_contra_ano_pct
+FROM trimestral
+ORDER BY trimestre;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
