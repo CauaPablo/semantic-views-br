@@ -75,7 +75,7 @@ ffmpeg -ss 00:00:20 -i demo.mp4 -frames:v 1 -vf "scale=1280:-1" docs/assets/thum
 | 0:50–1:30 | Roda `00_setup.sql` inteiro | "O 00 cria uma role, um warehouse X-SMALL que suspende em 60 segundos e o database SVBR_DEMO. Precisa de ACCOUNTADMIN só aqui." |
 | 1:30–2:15 | Roda `01_dados_sinteticos.sql`, mostra a contagem final | "O 01 gera os dados com semente fixa. Todo mundo que roda tem exatamente os mesmos números: [N] notas, [N] itens." |
 | 2:15–2:50 | Roda `02_pipeline.sql`, abre o grafo de Dynamic Tables | "O 02 cria o pipeline em Dynamic Tables. A regra de receita líquida mora na GOLD. A checagem do fim mostra diferença zero." |
-| 2:50–3:30 | Roda `03_semantic_view.sql`, depois a consulta de teste com `SEMANTIC_VIEW()` | "O 03 é a Semantic View: 19 métricas, sinônimos em português, instruções e 37 verified queries." |
+| 2:50–3:30 | Roda `03_semantic_view.sql`, depois a consulta de teste com `SEMANTIC_VIEW()` | "O 03 é a Semantic View: 19 métricas, sinônimos em português, instruções e 38 verified queries." |
 | 3:30–4:15 | Sobe o YAML no stage pela UI, roda o `05` (START, STATUS, resultado) | "O 05 roda a avaliação do Cortex Analyst com as 25 perguntas de gabarito. Aqui deu [X%]." |
 | 4:15–4:45 | Roda `06_agente.sql`, abre o CoWork e faz uma pergunta | "O 06 cria o agente. Ele aparece no CoWork e responde em português." |
 | 4:45–5:00 | Roda `99_cleanup.sql` | "Terminou? O 99 derruba tudo. Nada fica gastando crédito." |

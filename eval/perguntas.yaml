@@ -5,7 +5,7 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (12) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   guia       (13) ficam na view para guiar o Cortex Analyst em tempo de execução.
 #   avaliacao  (25) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
@@ -148,6 +148,19 @@ guia:
       SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: guia_receita_acumulada_ano_2024
+    pergunta: "Qual a receita líquida acumulada no ano (YTD) por mês em 2024?"
+    sql: |
+      SELECT
+        c.ano_mes,
+        ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida,
+        ROUND(SUM(SUM(v.receita_liquida_item)) OVER (ORDER BY c.ano_mes), 2) AS receita_liquida_acumulada_ano
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE c.ano = 2024
+      GROUP BY c.ano_mes
+      ORDER BY c.ano_mes
 
 avaliacao:
   # --- diretas -------------------------------------------------------------

@@ -441,6 +441,20 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     ),
+    guia_receita_acumulada_ano_2024 AS (
+        QUESTION 'Qual a receita líquida acumulada no ano (YTD) por mês em 2024?'
+        SQL '
+        SELECT
+          c.ano_mes,
+          ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida,
+          ROUND(SUM(SUM(v.receita_liquida_item)) OVER (ORDER BY c.ano_mes), 2) AS receita_liquida_acumulada_ano
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE c.ano = 2024
+        GROUP BY c.ano_mes
+        ORDER BY c.ano_mes
+    '
+    ),
     aval_01_receita_liquida_2025 AS (
         QUESTION 'Qual foi a receita líquida em 2025?'
         SQL '
