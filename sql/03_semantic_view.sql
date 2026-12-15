@@ -34,6 +34,9 @@
 --   4. Dimensões com o mesmo nome em tabelas lógicas diferentes
 --      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
 --      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
+--   5. CTE (WITH) e funções de janela (SUM() OVER) no SQL das verified queries da
+--      curva ABC (guia_curva_abc_produtos_2024 e aval_26): a doc de VQ não mostra
+--      exemplo com CTE nem janela.
 --
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
@@ -441,6 +444,41 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     ),
+    guia_curva_abc_produtos_2024 AS (
+        QUESTION 'Qual a curva ABC dos produtos por receita líquida em 2024?'
+        SQL '
+        WITH por_produto AS (
+          SELECT
+            p.produto_id,
+            p.nome_produto,
+            SUM(v.receita_liquida_item) AS receita_liquida
+          FROM __vendas AS v
+          INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+          WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY p.produto_id, p.nome_produto
+        ),
+        acumulado AS (
+          SELECT
+            produto_id,
+            nome_produto,
+            receita_liquida,
+            SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, produto_id) AS receita_acumulada,
+            SUM(receita_liquida) OVER () AS receita_total
+          FROM por_produto
+        )
+        SELECT
+          nome_produto,
+          ROUND(receita_liquida, 2) AS receita_liquida,
+          ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct,
+          CASE
+            WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80 THEN ''A''
+            WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.95 THEN ''B''
+            ELSE ''C''
+          END AS classe_abc
+        FROM acumulado
+        ORDER BY receita_liquida DESC, produto_id
+    '
+    ),
     aval_01_receita_liquida_2025 AS (
         QUESTION 'Qual foi a receita líquida em 2025?'
         SQL '
@@ -679,6 +717,35 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_curva_abc_categorias_2025 AS (
+        QUESTION 'Quais categorias estão na classe A da curva ABC de receita líquida em 2025?'
+        SQL '
+        WITH por_categoria AS (
+          SELECT
+            p.categoria,
+            SUM(v.receita_liquida_item) AS receita_liquida
+          FROM __vendas AS v
+          INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+          WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY p.categoria
+        ),
+        acumulado AS (
+          SELECT
+            categoria,
+            receita_liquida,
+            SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, categoria) AS receita_acumulada,
+            SUM(receita_liquida) OVER () AS receita_total
+          FROM por_categoria
+        )
+        SELECT
+          categoria,
+          ROUND(receita_liquida, 2) AS receita_liquida,
+          ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct
+        FROM acumulado
+        WHERE (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80
+        ORDER BY receita_liquida DESC, categoria
     '
     )
 )
