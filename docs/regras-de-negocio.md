@@ -26,6 +26,7 @@ modelo, não a regra.
 | Clientes ativos | Nº de clientes distintos com pelo menos uma nota **emitida** no período (cadastro sem compra e nota cancelada não contam) | calculado na Semantic View (`clientes_ativos`) |
 | Receita por cliente ativo | Receita líquida ÷ clientes ativos | calculado na Semantic View (`receita_por_cliente_ativo`) |
 | Itens por nota | Quantidade vendida (unidades) ÷ nº de notas emitidas | calculado na Semantic View (`itens_por_nota`) |
+| Preço médio praticado | Receita bruta ÷ quantidade vendida (R$ por unidade, antes de descontos e impostos) | calculado na Semantic View (`preco_medio_praticado`) |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.

@@ -3,7 +3,7 @@
 > Texto da primeira issue do repositório, aberta em 03/12/2026 como
 > [#3](https://github.com/CauaPablo/semantic-views-br/issues/3) com as labels `nova-metrica` e `good first issue`.
 
-O `semantic-views-br` tem hoje 23 métricas de vendas: receita bruta, deduções, receita líquida,
+O `semantic-views-br` tem hoje 24 métricas de vendas: receita bruta, deduções, receita líquida,
 impostos sobre venda, devoluções, margem bruta, ticket médio e outras. A ideia é crescer com
 métricas que todo time de dados no Brasil acaba tendo que definir, **uma por PR, com pergunta de
 avaliação junto**.

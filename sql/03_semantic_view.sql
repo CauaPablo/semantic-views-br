@@ -292,6 +292,10 @@ METRICS (
     WITH SYNONYMS = ('unidades por nota', 'peças por nota', 'itens por pedido', 'média de peças por pedido')
     COMMENT = 'Unidades vendidas divididas pelo número de notas emitidas (média de peças por nota).',
 
+    vendas.preco_medio_praticado AS vendas.receita_bruta / NULLIF(vendas.quantidade_vendida, 0)
+    WITH SYNONYMS = ('preço médio', 'preço médio de venda', 'preço médio por unidade', 'preço médio praticado')
+    COMMENT = 'Receita bruta dividida pelas unidades vendidas: preço médio praticado por unidade, em R$, antes de descontos e impostos.',
+
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
     COMMENT = 'Margem bruta sobre receita líquida, em %.',
@@ -321,7 +325,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 11. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.
 12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.
 13. "Receita por cliente ativo", "receita média por cliente" e "quanto cada cliente gerou em média" são a métrica receita_por_cliente_ativo: receita_liquida dividida por clientes_ativos. "Faturamento por cliente" ou "receita por cliente" sem a palavra média pede a lista por cliente: agrupe a receita_liquida por cliente.
-14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).'
+14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).
+15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -520,6 +525,14 @@ AI_VERIFIED_QUERIES (
         SELECT
           ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
             AS itens_por_nota
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_preco_medio_praticado_2024 AS (
+        QUESTION 'Qual o preço médio praticado por unidade em 2024?'
+        SQL '
+        SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
         FROM __vendas
         WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
     '
@@ -815,6 +828,14 @@ AI_VERIFIED_QUERIES (
         SELECT
           ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
             AS itens_por_nota
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_31_preco_medio_2025 AS (
+        QUESTION 'Qual foi o preço médio por unidade vendida em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
