@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (14) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (27) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (15) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (28) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -173,6 +173,14 @@ guia:
       )
       SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
       FROM notas_por_cliente
+
+  - id: guia_clientes_ativos_2024
+    pergunta: "Quantos clientes compraram em 2024?"
+    sql: |
+      SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+      FROM __vendas
+      WHERE nota_emitida
+        AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -442,3 +450,12 @@ avaliacao:
       )
       SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
       FROM notas_por_cliente
+
+  - id: aval_28_clientes_ativos_2025
+    tipo: direta
+    pergunta: "Quantos clientes ativos tivemos em 2025?"
+    sql: |
+      SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+      FROM __vendas
+      WHERE nota_emitida
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'

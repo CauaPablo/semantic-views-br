@@ -276,6 +276,10 @@ METRICS (
     WITH SYNONYMS = ('cancelamentos', 'pedidos cancelados')
     COMMENT = 'Número de notas fiscais canceladas.',
 
+    vendas.clientes_ativos AS COUNT(DISTINCT IFF(vendas.nota_emitida, vendas.cliente_id, NULL))
+    WITH SYNONYMS = ('clientes que compraram', 'base ativa', 'clientes compradores')
+    COMMENT = 'Número de clientes distintos com pelo menos uma nota emitida no período. Notas canceladas não contam.',
+
     vendas.ticket_medio AS vendas.receita_liquida / NULLIF(vendas.notas_emitidas, 0)
     WITH SYNONYMS = ('valor médio por pedido', 'ticket', 'valor médio da nota')
     COMMENT = 'Receita líquida dividida pelo número de notas emitidas.',
@@ -306,7 +310,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
 9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
 10. "Taxa de cancelamento" é em valor: valor_cancelado / (receita_bruta + valor_cancelado) * 100 (métrica taxa_cancelamento_pct). Não confunda com notas_canceladas, que é a quantidade de notas.
-11. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.'
+11. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.
+12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -476,6 +481,15 @@ AI_VERIFIED_QUERIES (
         )
         SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
         FROM notas_por_cliente
+    '
+    ),
+    guia_clientes_ativos_2024 AS (
+        QUESTION 'Quantos clientes compraram em 2024?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -740,6 +754,15 @@ AI_VERIFIED_QUERIES (
         )
         SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
         FROM notas_por_cliente
+    '
+    ),
+    aval_28_clientes_ativos_2025 AS (
+        QUESTION 'Quantos clientes ativos tivemos em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )

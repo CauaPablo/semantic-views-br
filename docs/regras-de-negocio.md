@@ -23,6 +23,7 @@ modelo, não a regra.
 | Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
 | Taxa de cancelamento % | Valor cancelado ÷ (receita bruta + valor cancelado) × 100 | calculado na Semantic View (`VL_CANCELADO` / `VL_RECEITA_BRUTA`) |
 | Taxa de recorrência de clientes | Clientes com 2 ou mais notas **emitidas** no período ÷ clientes com 1 ou mais notas emitidas no período, × 100 | verified query (ver abaixo) |
+| Clientes ativos | Nº de clientes distintos com pelo menos uma nota **emitida** no período (cadastro sem compra e nota cancelada não contam) | calculado na Semantic View (`clientes_ativos`) |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.

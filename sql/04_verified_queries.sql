@@ -172,6 +172,14 @@ WITH notas_por_cliente AS (
 SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
 FROM notas_por_cliente;
 
+-- guia_clientes_ativos_2024
+-- Quantos clientes compraram em 2024?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -407,3 +415,11 @@ WITH notas_por_cliente AS (
 
 SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
 FROM notas_por_cliente;
+
+-- aval_28_clientes_ativos_2025 [direta]
+-- Quantos clientes ativos tivemos em 2025?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31';

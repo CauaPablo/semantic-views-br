@@ -22,20 +22,20 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 14 |
-| Perguntas avaliadas | 27 |
+| Verified queries de guia na view | 15 |
+| Perguntas avaliadas | 28 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 27 | | |
+| **Total** | 28 | | |
 
 ## Acurácia por tipo de pergunta
 
 | Tipo | O que testa | Perguntas | Acertos | Acurácia |
 |---|---|---:|---:|---:|
-| direta | métrica e período explícitos | 6 | | |
+| direta | métrica e período explícitos, clientes ativos | 7 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
 | armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 8 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
@@ -80,6 +80,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_24` | ranking_comparacao | Qual mês de 2025 teve a maior receita líquida? | | |
 | `aval_25` | ranking_comparacao | Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025. | | |
 | `aval_27` | armadilha | Qual foi a taxa de recorrência de clientes em 2025? | | |
+| `aval_28` | direta | Quantos clientes ativos tivemos em 2025? | | |
 
 ## Histórico
 
