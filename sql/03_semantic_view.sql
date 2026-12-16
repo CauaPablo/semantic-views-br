@@ -39,6 +39,10 @@
 -- das VQs de recorrência de clientes. É SQL comum, mas a doc de VQ não mostra
 -- exemplo; como no item acima, só o 05 ou uma pergunta ao Analyst confirma.
 --
+-- TODO(verificar): função de janela sobre agregado (SUM(SUM(x)) OVER ()) no
+-- SQL das VQs de participação %. A doc de VQ não mostra exemplo com janela.
+-- Se o 05 rejeitar, troque por subconsulta com o total do período.
+--
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
 -- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
@@ -341,7 +345,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).
 16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.
 17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.
-18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.'
+18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.
+19. "Participação", "share", "peso" ou "quanto representa" da receita líquida por canal, estado, região ou categoria é a receita líquida do grupo dividida pela receita líquida total do mesmo período, vezes 100: SUM(receita_liquida_item) / SUM(SUM(receita_liquida_item)) OVER () * 100. Nunca filtre o total pelo grupo.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -588,6 +593,20 @@ AI_VERIFIED_QUERIES (
         WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY p.categoria
         ORDER BY markup DESC
+    '
+    ),
+    guia_participacao_canal_2024 AS (
+        QUESTION 'Qual a participação de cada canal na receita líquida em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(receita_liquida_item), 2) AS receita_liquida,
+          ROUND(SUM(receita_liquida_item) / NULLIF(SUM(SUM(receita_liquida_item)) OVER (), 0) * 100, 2)
+            AS participacao_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY participacao_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -917,6 +936,20 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item) / NULLIF(SUM(cmv_item), 0), 2) AS markup
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_35_participacao_categoria_2025 AS (
+        QUESTION 'Qual a participação percentual de cada categoria de produto na receita líquida de 2025?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.receita_liquida_item) / NULLIF(SUM(SUM(v.receita_liquida_item)) OVER (), 0) * 100, 2)
+            AS participacao_pct
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY p.categoria
+        ORDER BY participacao_pct DESC
     '
     )
 )
