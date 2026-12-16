@@ -29,6 +29,7 @@ modelo, não a regra.
 | Preço médio praticado | Receita bruta ÷ quantidade vendida (R$ por unidade, antes de descontos e impostos) | calculado na Semantic View (`preco_medio_praticado`) |
 | Desconto médio % | Descontos ÷ receita bruta × 100 (base é a bruta, não a líquida) | calculado na Semantic View |
 | Carga tributária % | Impostos sobre venda ÷ receita bruta × 100 (base é a bruta, não a líquida). Alíquotas ilustrativas, não use como referência fiscal | calculado na Semantic View |
+| Curva ABC | Itens em ordem decrescente de receita líquida, com participação acumulada. A: participação acumulada antes do item < 80% (quem cruza os 80% é A); B: o mesmo com 95%; C: o resto | verified query |
 | Markup | Receita líquida ÷ CMV, em múltiplo (1,8 = vende por 1,8 vez o custo; não é percentual nem a margem) | calculado na Semantic View |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de

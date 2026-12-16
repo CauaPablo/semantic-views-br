@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (25) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (35) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (26) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (36) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -310,6 +310,40 @@ guia:
       WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
       GROUP BY c.ano, c.ano_mes
       ORDER BY c.ano_mes
+
+  - id: guia_curva_abc_produtos_2024
+    pergunta: "Qual a curva ABC dos produtos por receita líquida em 2024?"
+    sql: |
+      WITH por_produto AS (
+        SELECT
+          p.produto_id,
+          p.nome_produto,
+          SUM(v.receita_liquida_item) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+        GROUP BY p.produto_id, p.nome_produto
+      ),
+      acumulado AS (
+        SELECT
+          produto_id,
+          nome_produto,
+          receita_liquida,
+          SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, produto_id) AS receita_acumulada,
+          SUM(receita_liquida) OVER () AS receita_total
+        FROM por_produto
+      )
+      SELECT
+        nome_produto,
+        ROUND(receita_liquida, 2) AS receita_liquida,
+        ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct,
+        CASE
+          WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80 THEN 'A'
+          WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.95 THEN 'B'
+          ELSE 'C'
+        END AS classe_abc
+      FROM acumulado
+      ORDER BY receita_liquida DESC, produto_id
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -658,3 +692,32 @@ avaliacao:
       WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
       GROUP BY p.categoria
       ORDER BY participacao_pct DESC
+
+  - id: aval_36_curva_abc_categorias_2025
+    tipo: ranking_comparacao
+    pergunta: "Quais categorias estão na classe A da curva ABC de receita líquida em 2025?"
+    sql: |
+      WITH por_categoria AS (
+        SELECT
+          p.categoria,
+          SUM(v.receita_liquida_item) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+        GROUP BY p.categoria
+      ),
+      acumulado AS (
+        SELECT
+          categoria,
+          receita_liquida,
+          SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, categoria) AS receita_acumulada,
+          SUM(receita_liquida) OVER () AS receita_total
+        FROM por_categoria
+      )
+      SELECT
+        categoria,
+        ROUND(receita_liquida, 2) AS receita_liquida,
+        ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct
+      FROM acumulado
+      WHERE (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80
+      ORDER BY receita_liquida DESC, categoria

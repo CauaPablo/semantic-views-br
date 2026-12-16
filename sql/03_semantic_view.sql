@@ -50,6 +50,9 @@
 -- TODO(verificar): CTE e LAG() no SQL das VQs guia_crescimento_*. O CREATE
 -- não executa o SQL das VQs; uma pergunta ao Analyst confirma se ele as usa.
 --
+-- TODO(verificar): CTE e janelas (SUM() OVER) no SQL das VQs da curva ABC
+-- (guia_curva_abc_produtos_2024 e aval_36). Só o 05 confirma.
+--
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
 -- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
@@ -353,7 +356,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.
 17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.
 18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.
-19. "Participação", "share", "peso" ou "quanto representa" da receita líquida por canal, estado, região ou categoria é a receita líquida do grupo dividida pela receita líquida total do mesmo período, vezes 100: SUM(receita_liquida_item) / SUM(SUM(receita_liquida_item)) OVER () * 100. Nunca filtre o total pelo grupo.'
+19. "Participação", "share", "peso" ou "quanto representa" da receita líquida por canal, estado, região ou categoria é a receita líquida do grupo dividida pela receita líquida total do mesmo período, vezes 100: SUM(receita_liquida_item) / SUM(SUM(receita_liquida_item)) OVER () * 100. Nunca filtre o total pelo grupo.
+20. Curva ABC: ordene os itens por receita_liquida decrescente e acumule a participação na receita do período. Classe A é o item cuja participação acumulada ANTES dele é menor que 80% (o item que cruza 80% entra na A); classe B, o mesmo com 95%; o resto é C.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -671,6 +675,41 @@ AI_VERIFIED_QUERIES (
         WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY c.ano, c.ano_mes
         ORDER BY c.ano_mes
+    '
+    ),
+    guia_curva_abc_produtos_2024 AS (
+        QUESTION 'Qual a curva ABC dos produtos por receita líquida em 2024?'
+        SQL '
+        WITH por_produto AS (
+          SELECT
+            p.produto_id,
+            p.nome_produto,
+            SUM(v.receita_liquida_item) AS receita_liquida
+          FROM __vendas AS v
+          INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+          WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY p.produto_id, p.nome_produto
+        ),
+        acumulado AS (
+          SELECT
+            produto_id,
+            nome_produto,
+            receita_liquida,
+            SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, produto_id) AS receita_acumulada,
+            SUM(receita_liquida) OVER () AS receita_total
+          FROM por_produto
+        )
+        SELECT
+          nome_produto,
+          ROUND(receita_liquida, 2) AS receita_liquida,
+          ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct,
+          CASE
+            WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80 THEN ''A''
+            WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.95 THEN ''B''
+            ELSE ''C''
+          END AS classe_abc
+        FROM acumulado
+        ORDER BY receita_liquida DESC, produto_id
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -1014,6 +1053,35 @@ AI_VERIFIED_QUERIES (
         WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
         GROUP BY p.categoria
         ORDER BY participacao_pct DESC
+    '
+    ),
+    aval_36_curva_abc_categorias_2025 AS (
+        QUESTION 'Quais categorias estão na classe A da curva ABC de receita líquida em 2025?'
+        SQL '
+        WITH por_categoria AS (
+          SELECT
+            p.categoria,
+            SUM(v.receita_liquida_item) AS receita_liquida
+          FROM __vendas AS v
+          INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+          WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY p.categoria
+        ),
+        acumulado AS (
+          SELECT
+            categoria,
+            receita_liquida,
+            SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, categoria) AS receita_acumulada,
+            SUM(receita_liquida) OVER () AS receita_total
+          FROM por_categoria
+        )
+        SELECT
+          categoria,
+          ROUND(receita_liquida, 2) AS receita_liquida,
+          ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct
+        FROM acumulado
+        WHERE (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80
+        ORDER BY receita_liquida DESC, categoria
     '
     )
 )

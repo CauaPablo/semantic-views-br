@@ -302,6 +302,41 @@ WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 GROUP BY c.ano, c.ano_mes
 ORDER BY c.ano_mes;
 
+-- guia_curva_abc_produtos_2024
+-- Qual a curva ABC dos produtos por receita líquida em 2024?
+WITH por_produto AS (
+    SELECT
+        p.produto_id,
+        p.nome_produto,
+        SUM(v.vl_receita_liquida) AS receita_liquida
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+    INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+    WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+    GROUP BY p.produto_id, p.nome_produto
+),
+
+acumulado AS (
+    SELECT
+        produto_id,
+        nome_produto,
+        receita_liquida,
+        SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, produto_id ASC) AS receita_acumulada,
+        SUM(receita_liquida) OVER () AS receita_total
+    FROM por_produto
+)
+
+SELECT
+    nome_produto,
+    ROUND(receita_liquida, 2) AS receita_liquida,
+    ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct,
+    CASE
+        WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80 THEN 'A'
+        WHEN (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.95 THEN 'B'
+        ELSE 'C'
+    END AS classe_abc
+FROM acumulado
+ORDER BY receita_liquida DESC, produto_id ASC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -599,3 +634,32 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
 WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
 GROUP BY p.categoria
 ORDER BY participacao_pct DESC;
+
+-- aval_36_curva_abc_categorias_2025 [ranking_comparacao]
+-- Quais categorias estão na classe A da curva ABC de receita líquida em 2025?
+WITH por_categoria AS (
+    SELECT
+        p.categoria,
+        SUM(v.vl_receita_liquida) AS receita_liquida
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+    INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+    WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+    GROUP BY p.categoria
+),
+
+acumulado AS (
+    SELECT
+        categoria,
+        receita_liquida,
+        SUM(receita_liquida) OVER (ORDER BY receita_liquida DESC, categoria ASC) AS receita_acumulada,
+        SUM(receita_liquida) OVER () AS receita_total
+    FROM por_categoria
+)
+
+SELECT
+    categoria,
+    ROUND(receita_liquida, 2) AS receita_liquida,
+    ROUND(receita_acumulada / NULLIF(receita_total, 0) * 100, 2) AS participacao_acumulada_pct
+FROM acumulado
+WHERE (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80
+ORDER BY receita_liquida DESC, categoria ASC;
