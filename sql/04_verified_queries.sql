@@ -289,6 +289,19 @@ SELECT
 FROM trimestral
 ORDER BY trimestre;
 
+-- guia_receita_acumulada_ano_2024
+-- Qual a receita líquida acumulada no ano (YTD) por mês em 2024?
+SELECT
+    c.ano_mes,
+    ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida,
+    ROUND(SUM(SUM(v.vl_receita_liquida)) OVER (PARTITION BY c.ano ORDER BY c.ano_mes), 2)
+        AS receita_liquida_acumulada_ano
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY c.ano, c.ano_mes
+ORDER BY c.ano_mes;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================

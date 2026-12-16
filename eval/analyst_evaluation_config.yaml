@@ -4,7 +4,7 @@
 # O conjunto de avaliação são as verified queries da própria Semantic View.
 # A lista abaixo seleciona as 35 do grupo "avaliacao" de eval/perguntas.yaml;
 # durante a rodada, a Snowflake tira essas VQs de uma cópia temporária da view,
-# e as 24 de "guia" continuam guiando o Analyst.
+# e as 25 de "guia" continuam guiando o Analyst.
 #
 # A lista entre "verified_queries:" e o marcador de fim é GERADA por
 # eval/gerar_sql.py. Não edite à mão.

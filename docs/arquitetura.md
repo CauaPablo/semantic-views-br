@@ -27,7 +27,7 @@ flowchart TB
         DCAL[DIM_CALENDARIO]
     end
     subgraph SEM["SVBR_DEMO.SEMANTIC"]
-        SV[[VENDAS_BR<br/>27 métricas · sinônimos PT-BR<br/>instruções · 59 verified queries]]
+        SV[[VENDAS_BR<br/>27 métricas · sinônimos PT-BR<br/>instruções · 60 verified queries]]
         AG[AGENTE_VENDAS_BR<br/>Cortex Agent]
     end
     subgraph EVAL["SVBR_DEMO.EVAL"]

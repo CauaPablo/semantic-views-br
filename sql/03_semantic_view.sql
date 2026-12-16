@@ -42,8 +42,9 @@
 -- das VQs de recorrência de clientes. É SQL comum, mas a doc de VQ não mostra
 -- exemplo; como no item acima, só o 05 ou uma pergunta ao Analyst confirma.
 --
--- TODO(verificar): função de janela sobre agregado (SUM(SUM(x)) OVER ()) no
--- SQL das VQs de participação %. A doc de VQ não mostra exemplo com janela.
+-- TODO(verificar): função de janela sobre agregado (SUM(SUM(x)) OVER (...)) no
+-- SQL das VQs de participação % e de receita acumulada no ano (YTD). A doc de
+-- VQ não mostra exemplo com janela.
 -- Se o 05 rejeitar, troque por subconsulta com o total do período.
 --
 -- TODO(verificar): CTE e LAG() no SQL das VQs guia_crescimento_*. O CREATE
@@ -656,6 +657,20 @@ AI_VERIFIED_QUERIES (
           ROUND((receita_liquida_2025 / NULLIF(receita_liquida_2024, 0) - 1) * 100, 2) AS crescimento_ano_contra_ano_pct
         FROM trimestral
         ORDER BY trimestre
+    '
+    ),
+    guia_receita_acumulada_ano_2024 AS (
+        QUESTION 'Qual a receita líquida acumulada no ano (YTD) por mês em 2024?'
+        SQL '
+        SELECT
+          c.ano_mes,
+          ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida,
+          ROUND(SUM(SUM(v.receita_liquida_item)) OVER (PARTITION BY c.ano ORDER BY c.ano_mes), 2) AS receita_liquida_acumulada_ano
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY c.ano, c.ano_mes
+        ORDER BY c.ano_mes
     '
     ),
     aval_01_receita_liquida_2025 AS (
