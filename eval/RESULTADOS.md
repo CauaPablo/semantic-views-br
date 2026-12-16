@@ -2,8 +2,9 @@
 
 > **Nenhum número aqui é inventado.** Esta página é um modelo: os campos vazios são preenchidos
 > com a saída real do `sql/05_avaliacao.sql`. Enquanto estiverem vazios, o kit ainda não foi avaliado.
-> Para ver como a página fica preenchida, com números fictícios, veja o
-> [exemplo de preenchimento](exemplo-resultados.md).
+>
+> **Status em 14/12/2026:** a avaliação do Cortex Analyst ainda não foi rodada. Os scripts `00` a
+> `04` foram validados numa conta real (ver [Validação](../README.md#validação) no README).
 
 ## Como gerar
 
@@ -21,14 +22,14 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 13 |
-| Perguntas avaliadas | 26 |
+| Verified queries de guia na view | 14 |
+| Perguntas avaliadas | 27 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 26 | | |
+| **Total** | 27 | | |
 
 ## Acurácia por tipo de pergunta
 
@@ -36,7 +37,7 @@
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos | 6 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
-| armadilha | bruta × líquida, canceladas, devoluções, ICMS, descontos, recorrência de clientes | 7 | | |
+| armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 8 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
 ## Perguntas que falharam
@@ -71,13 +72,14 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_17` | armadilha | Quanto pagamos de ICMS em 2025? | | |
 | `aval_18` | armadilha | Quantas notas foram canceladas em 2025? | | |
 | `aval_19` | armadilha | Qual foi o total de descontos concedidos em 2025? | | |
-| `aval_26` | armadilha | Qual foi a taxa de recorrência de clientes em 2025? | | |
+| `aval_26` | armadilha | Qual foi a taxa de cancelamento, em valor, em 2025? | | |
 | `aval_20` | ranking_comparacao | Quais as top 5 categorias por margem no Nordeste em 2025? | | |
 | `aval_21` | ranking_comparacao | Quais os 5 estados com maior receita líquida em 2025? | | |
 | `aval_22` | ranking_comparacao | Quanto a receita líquida cresceu de 2024 para 2025, em percentual? | | |
 | `aval_23` | ranking_comparacao | Qual canal teve a maior taxa de devolução em 2025? | | |
 | `aval_24` | ranking_comparacao | Qual mês de 2025 teve a maior receita líquida? | | |
 | `aval_25` | ranking_comparacao | Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025. | | |
+| `aval_27` | armadilha | Qual foi a taxa de recorrência de clientes em 2025? | | |
 
 ## Histórico
 

@@ -8,6 +8,11 @@
 -- traduzidas para as tabelas físicas da GOLD: rode no worksheet para ver a
 -- resposta certa de cada pergunta antes de perguntar ao Cortex Analyst.
 --
+-- Valores esperados (semente fixa; conferidos numa conta real em 14/12/2026):
+--   aval_07 (receita líquida de 2025) = R$ 47.233.239,28
+--   receita líquida total de 2024     = R$ 42.593.387,22
+-- Se a sua conta der outro número, confira o fechamento no fim do 02.
+--
 -- Doc: https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
 -- =============================================================================
 
@@ -139,6 +144,17 @@ ORDER BY impostos_sobre_venda DESC;
 SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- guia_taxa_cancelamento_canal_2024
+-- Qual a taxa de cancelamento por canal em 2024?
+SELECT
+    canal,
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY canal
+ORDER BY taxa_cancelamento_pct DESC;
 
 -- guia_recorrencia_clientes_2024
 -- Qual o percentual de clientes que compraram mais de uma vez em 2024?
@@ -291,6 +307,14 @@ SELECT ROUND(SUM(vl_desconto), 2) AS descontos
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- aval_26_taxa_cancelamento_2025 [armadilha]
+-- Qual foi a taxa de cancelamento, em valor, em 2025?
+SELECT
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
 -- aval_20_top5_categorias_margem_nordeste_2025 [ranking_comparacao]
 -- Quais as top 5 categorias por margem no Nordeste em 2025?
 SELECT
@@ -368,7 +392,7 @@ WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
 
--- aval_26_recorrencia_clientes_2025 [armadilha]
+-- aval_27_recorrencia_clientes_2025 [armadilha]
 -- Qual foi a taxa de recorrência de clientes em 2025?
 WITH notas_por_cliente AS (
     SELECT

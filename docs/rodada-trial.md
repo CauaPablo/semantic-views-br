@@ -4,6 +4,9 @@ Roteiro para rodar o kit do zero numa conta trial, fechar os `TODO(verificar)` e
 [`eval/RESULTADOS.md`](../eval/RESULTADOS.md) com números reais. Leva umas 2 horas, contando o
 tempo de espera da avaliação.
 
+> **Validado em 14/12/2026:** do `00` ao `04` rodaram sem alteração numa conta Azure Brazil South,
+> sem cross-region (ver [Validação](../README.md#validação) no README). O que falta é o `05` e o `06`.
+
 Anote tudo num arquivo de texto enquanto roda: cada erro (mensagem completa), a linha do script e
 o que você mudou para passar. Essas anotações viram os commits de correção.
 
@@ -31,7 +34,7 @@ Rode inteiro como ACCOUNTADMIN.
 
 | Ponto a conferir | Se der erro |
 |---|---|
-| **TODO:** `EXECUTE IMMEDIATE $svbr_grant_sql` (GRANT montado numa variável) | Rode na mão `GRANT ROLE SVBR_ROLE TO USER "<seu_usuario>";` e anote a mensagem. A correção vira trocar o bloco por esse GRANT com instrução de preencher o usuário. |
+| `EXECUTE IMMEDIATE $svbr_grant_sql` (validado em 14/12/2026) | Rode na mão `GRANT ROLE SVBR_ROLE TO USER "<seu_usuario>";` e abra uma issue com a mensagem. |
 | `SHOW SCHEMAS` no fim lista `RAW`, `SILVER`, `GOLD`, `SEMANTIC`, `EVAL` | — |
 
 ## 2. `01_dados_sinteticos.sql` e `02_pipeline.sql`
@@ -45,12 +48,13 @@ Rode inteiro como ACCOUNTADMIN.
 
 ## 3. `03_semantic_view.sql`
 
-O `CREATE SEMANTIC VIEW` concentra 4 TODOs. Se o CREATE falhar, a mensagem diz qual é:
+O `CREATE SEMANTIC VIEW` passou sem alteração na validação de 14/12/2026, o que fechou os pontos 1, 3 e 4
+abaixo. Se mesmo assim falhar na sua conta, a mensagem diz qual é:
 
 | TODO | O que tentar se falhar |
 |---|---|
 | 1. `COUNT(DISTINCT IFF(...))` como métrica | Trocar por `SUM(IFF(..., 1, 0))` sobre um fato por nota, ou mover a contagem para uma coluna da GOLD. |
-| 2. `JOIN` entre tabelas lógicas no SQL das VQs | Reescrever a VQ afetada usando só `__vendas` (a fato já tem UF, canal e data) e anotar quais VQs mudaram. |
+| 2. `JOIN` entre tabelas lógicas no SQL das VQs (**ainda aberto**: só o `05` confirma) | Reescrever a VQ afetada usando só `__vendas` (a fato já tem UF, canal e data) e anotar quais VQs mudaram. |
 | 3. Aspas `''` dentro do SQL das VQs | Trocar o delimitador da string da VQ por `$$ ... $$`. |
 | 4. Dimensões com o mesmo nome em tabelas diferentes (`cliente_id`, `produto_id`) | Renomear o lado de `vendas` para `vendas.cliente_id_nota` / `produto_id_item`. |
 
@@ -63,7 +67,8 @@ bruta, deduções, líquida, margem e ticket por ano, sem erro.
 ## 4. `04_verified_queries.sql`
 
 É o gabarito físico. Rode e guarde a resposta de `aval_07` (faturamento líquido de 2025): é o
-número que o agente tem que dar no CoWork.
+número que o agente tem que dar no CoWork. O valor esperado é **R$ 47.233.239,28** (2024:
+R$ 42.593.387,22).
 
 ## 5. `05_avaliacao.sql` (30 a 60 min, a maior parte esperando)
 
