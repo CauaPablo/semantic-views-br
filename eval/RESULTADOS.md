@@ -22,7 +22,7 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 22 |
+| Verified queries de guia na view | 24 |
 | Perguntas avaliadas | 35 |
 
 ## Acurácia geral

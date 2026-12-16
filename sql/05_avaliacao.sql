@@ -6,7 +6,7 @@
 --   - O conjunto de avaliação são as verified queries da própria view. O
 --     eval/analyst_evaluation_config.yaml seleciona as 35 do grupo "avaliacao".
 --   - Durante a rodada, a Snowflake tira essas 35 de uma cópia temporária da
---     view; as 22 de "guia" continuam guiando. O Analyst gera o SQL de cada
+--     view; as 24 de "guia" continuam guiando. O Analyst gera o SQL de cada
 --     pergunta e um juiz LLM compara o RESULTADO com o do gabarito.
 --   - A rodada roda em tasks, em segundo plano. Leva alguns minutos.
 --
