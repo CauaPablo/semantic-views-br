@@ -304,6 +304,10 @@ METRICS (
     WITH SYNONYMS = ('carga tributária', '% de impostos', 'percentual de impostos', 'peso dos impostos')
     COMMENT = 'ICMS + PIS + COFINS ilustrativos sobre receita bruta, em %. A base é a receita bruta, não a líquida. Valores ilustrativos, não use como referência fiscal.',
 
+    vendas.markup AS vendas.receita_liquida / NULLIF(vendas.cmv, 0)
+    WITH SYNONYMS = ('markup sobre o custo', 'multiplicador sobre o custo', 'fator de markup', 'quantas vezes o custo')
+    COMMENT = 'Receita líquida dividida pelo CMV, em múltiplo (1,8 = vende por 1,8 vez o custo). Não é percentual e não é a margem.',
+
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
     COMMENT = 'Margem bruta sobre receita líquida, em %.',
@@ -336,7 +340,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).
 15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).
 16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.
-17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.'
+17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.
+18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -570,6 +575,19 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY canal
         ORDER BY carga_tributaria_pct DESC
+    '
+    ),
+    guia_markup_por_categoria_2024 AS (
+        QUESTION 'Qual o markup por categoria em 2024?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.receita_liquida_item) / NULLIF(SUM(v.cmv_item), 0), 2) AS markup
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY markup DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -889,6 +907,14 @@ AI_VERIFIED_QUERIES (
         SQL '
         SELECT
           ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_34_markup_2025 AS (
+        QUESTION 'Qual foi o markup da loja em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_liquida_item) / NULLIF(SUM(cmv_item), 0), 2) AS markup
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '

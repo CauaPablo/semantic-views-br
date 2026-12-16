@@ -225,6 +225,17 @@ WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 GROUP BY canal
 ORDER BY carga_tributaria_pct DESC;
 
+-- guia_markup_por_categoria_2024
+-- Qual o markup por categoria em 2024?
+SELECT
+    p.categoria,
+    ROUND(SUM(v.vl_receita_liquida) / NULLIF(SUM(v.vl_cmv), 0), 2) AS markup
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY p.categoria
+ORDER BY markup DESC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -502,5 +513,11 @@ WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 -- aval_33_carga_tributaria_2025 [armadilha]
 -- Qual foi a carga tributária percentual em 2025?
 SELECT ROUND(SUM(vl_impostos) / NULLIF(SUM(vl_receita_bruta), 0) * 100, 2) AS carga_tributaria_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_34_markup_2025 [armadilha]
+-- Qual foi o markup da loja em 2025?
+SELECT ROUND(SUM(vl_receita_liquida) / NULLIF(SUM(vl_cmv), 0), 2) AS markup
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';

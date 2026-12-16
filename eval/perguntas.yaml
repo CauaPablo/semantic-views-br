@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (20) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (33) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (21) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (34) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -231,6 +231,18 @@ guia:
       WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
       GROUP BY canal
       ORDER BY carga_tributaria_pct DESC
+
+  - id: guia_markup_por_categoria_2024
+    pergunta: "Qual o markup por categoria em 2024?"
+    sql: |
+      SELECT
+        p.categoria,
+        ROUND(SUM(v.receita_liquida_item) / NULLIF(SUM(v.cmv_item), 0), 2) AS markup
+      FROM __vendas AS v
+      INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY p.categoria
+      ORDER BY markup DESC
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -555,5 +567,13 @@ avaliacao:
     sql: |
       SELECT
         ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_34_markup_2025
+    tipo: armadilha
+    pergunta: "Qual foi o markup da loja em 2025?"
+    sql: |
+      SELECT ROUND(SUM(receita_liquida_item) / NULLIF(SUM(cmv_item), 0), 2) AS markup
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
