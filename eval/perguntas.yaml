@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (16) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (29) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (17) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (30) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -190,6 +190,15 @@ guia:
           SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
           2
         ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_itens_por_nota_2024
+    pergunta: "Qual o número médio de itens por nota em 2024?"
+    sql: |
+      SELECT
+        ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+          AS itens_por_nota
       FROM __vendas
       WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 
@@ -480,5 +489,15 @@ avaliacao:
           SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
           2
         ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_30_pecas_por_pedido_2025
+    tipo: sinonimo
+    pergunta: "Em média, quantas peças cada pedido teve em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+          AS itens_por_nota
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'

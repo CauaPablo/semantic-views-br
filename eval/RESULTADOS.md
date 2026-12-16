@@ -22,21 +22,21 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 16 |
-| Perguntas avaliadas | 29 |
+| Verified queries de guia na view | 17 |
+| Perguntas avaliadas | 30 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 29 | | |
+| **Total** | 30 | | |
 
 ## Acurácia por tipo de pergunta
 
 | Tipo | O que testa | Perguntas | Acertos | Acurácia |
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos, clientes ativos | 8 | | |
-| sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 7 | | |
+| sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 8 | | |
 | armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 8 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
@@ -82,6 +82,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_27` | armadilha | Qual foi a taxa de recorrência de clientes em 2025? | | |
 | `aval_28` | direta | Quantos clientes ativos tivemos em 2025? | | |
 | `aval_29` | direta | Quanto cada cliente ativo gerou de receita em média em 2025? | | |
+| `aval_30` | sinonimo | Em média, quantas peças cada pedido teve em 2025? | | |
 
 ## Histórico
 

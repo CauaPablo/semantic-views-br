@@ -190,6 +190,14 @@ SELECT
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
+-- guia_itens_por_nota_2024
+-- Qual o número médio de itens por nota em 2024?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -441,5 +449,13 @@ SELECT
         SUM(vl_receita_liquida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
         2
     ) AS receita_por_cliente_ativo
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_30_pecas_por_pedido_2025 [sinonimo]
+-- Em média, quantas peças cada pedido teve em 2025?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
