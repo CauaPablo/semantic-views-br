@@ -4,13 +4,13 @@
 --
 -- Como funciona (doc de Cortex Analyst evaluations):
 --   - O conjunto de avaliação são as verified queries da própria view. O
---     eval/analyst_evaluation_config.yaml seleciona as 25 do grupo "avaliacao".
---   - Durante a rodada, a Snowflake tira essas 25 de uma cópia temporária da
---     view; as 12 de "guia" continuam guiando. O Analyst gera o SQL de cada
+--     eval/analyst_evaluation_config.yaml seleciona as 31 do grupo "avaliacao".
+--   - Durante a rodada, a Snowflake tira essas 31 de uma cópia temporária da
+--     view; as 18 de "guia" continuam guiando. O Analyst gera o SQL de cada
 --     pergunta e um juiz LLM compara o RESULTADO com o do gabarito.
 --   - A rodada roda em tasks, em segundo plano. Leva alguns minutos.
 --
--- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 25 perguntas
+-- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 31 perguntas
 -- consomem créditos de Cortex. Rode numa conta trial.
 --
 -- Docs consultadas:
@@ -21,7 +21,8 @@
 --   https://docs.snowflake.com/en/sql-reference/sql/put
 --   https://docs.snowflake.com/en/user-guide/data-load-local-file-system-stage-ui
 --
--- TODO(verificar):
+-- TODO(verificar): continuam abertos depois da validação de 14/12/2026, que
+-- rodou só do 00 ao 04. Só a primeira rodada deste script confirma:
 --   1. analyst_name no YAML: o exemplo da doc usa o nome simples da view
 --      ("VENDAS_BR"). Por isso o script faz USE SCHEMA SVBR_DEMO.SEMANTIC antes
 --      do CALL. Se a rodada não achar a view, tente o nome qualificado.
@@ -154,11 +155,6 @@ FROM (
         'Qual foi a receita líquida em dezembro de 2025?'
     ),
     (
-        'aval_26_preco_medio_2025',
-        'direta',
-        'Qual foi o preço médio por unidade vendida em 2025?'
-    ),
-    (
         'aval_07_faturamento_liquido_2025',
         'sinonimo',
         'Qual foi o faturamento líquido em 2025?'
@@ -224,6 +220,11 @@ FROM (
         'Qual foi o total de descontos concedidos em 2025?'
     ),
     (
+        'aval_26_taxa_cancelamento_2025',
+        'armadilha',
+        'Qual foi a taxa de cancelamento, em valor, em 2025?'
+    ),
+    (
         'aval_20_top5_categorias_margem_nordeste_2025',
         'ranking_comparacao',
         'Quais as top 5 categorias por margem no Nordeste em 2025?'
@@ -252,6 +253,31 @@ FROM (
         'aval_25_pf_vs_pj_trimestre_2025',
         'ranking_comparacao',
         'Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.'
+    ),
+    (
+        'aval_27_recorrencia_clientes_2025',
+        'armadilha',
+        'Qual foi a taxa de recorrência de clientes em 2025?'
+    ),
+    (
+        'aval_28_clientes_ativos_2025',
+        'direta',
+        'Quantos clientes ativos tivemos em 2025?'
+    ),
+    (
+        'aval_29_receita_por_cliente_ativo_2025',
+        'direta',
+        'Quanto cada cliente ativo gerou de receita em média em 2025?'
+    ),
+    (
+        'aval_30_pecas_por_pedido_2025',
+        'sinonimo',
+        'Em média, quantas peças cada pedido teve em 2025?'
+    ),
+    (
+        'aval_31_preco_medio_2025',
+        'direta',
+        'Qual foi o preço médio por unidade vendida em 2025?'
     )
     -- <<< PERGUNTAS <<<
 );

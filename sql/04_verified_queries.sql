@@ -8,6 +8,11 @@
 -- traduzidas para as tabelas físicas da GOLD: rode no worksheet para ver a
 -- resposta certa de cada pergunta antes de perguntar ao Cortex Analyst.
 --
+-- Valores esperados (semente fixa; conferidos numa conta real em 14/12/2026):
+--   aval_07 (receita líquida de 2025) = R$ 47.233.239,28
+--   receita líquida total de 2024     = R$ 42.593.387,22
+-- Se a sua conta der outro número, confira o fechamento no fim do 02.
+--
 -- Doc: https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
 -- =============================================================================
 
@@ -78,12 +83,6 @@ SELECT
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
--- guia_preco_medio_praticado_2024
--- Qual o preço médio praticado por unidade em 2024?
-SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
-FROM SVBR_DEMO.GOLD.FATO_VENDAS
-WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
-
 -- guia_ticket_medio_mensal_2024
 -- Qual o ticket médio por mês em 2024?
 SELECT
@@ -146,6 +145,65 @@ SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- guia_taxa_cancelamento_canal_2024
+-- Qual a taxa de cancelamento por canal em 2024?
+SELECT
+    canal,
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY canal
+ORDER BY taxa_cancelamento_pct DESC;
+
+-- guia_recorrencia_clientes_2024
+-- Qual o percentual de clientes que compraram mais de uma vez em 2024?
+WITH notas_por_cliente AS (
+    SELECT
+        cliente_id,
+        COUNT(DISTINCT nota_id) AS notas
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS
+    WHERE
+        nota_emitida
+        AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+    GROUP BY cliente_id
+)
+
+SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+FROM notas_por_cliente;
+
+-- guia_clientes_ativos_2024
+-- Quantos clientes compraram em 2024?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
+-- guia_receita_por_cliente_ativo_2024
+-- Qual foi a receita líquida por cliente ativo em 2024?
+SELECT
+    ROUND(
+        SUM(vl_receita_liquida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+        2
+    ) AS receita_por_cliente_ativo
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
+-- guia_itens_por_nota_2024
+-- Qual o número médio de itens por nota em 2024?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
+-- guia_preco_medio_praticado_2024
+-- Qual o preço médio praticado por unidade em 2024?
+SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -187,12 +245,6 @@ WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 SELECT ROUND(SUM(vl_receita_liquida), 2) AS receita_liquida
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-12-01' AND '2025-12-31';
-
--- aval_26_preco_medio_2025 [direta]
--- Qual foi o preço médio por unidade vendida em 2025?
-SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
-FROM SVBR_DEMO.GOLD.FATO_VENDAS
-WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
 -- aval_07_faturamento_liquido_2025 [sinonimo]
 -- Qual foi o faturamento líquido em 2025?
@@ -287,6 +339,14 @@ SELECT ROUND(SUM(vl_desconto), 2) AS descontos
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
+-- aval_26_taxa_cancelamento_2025 [armadilha]
+-- Qual foi a taxa de cancelamento, em valor, em 2025?
+SELECT
+    ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
+        AS taxa_cancelamento_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
 -- aval_20_top5_categorias_margem_nordeste_2025 [ranking_comparacao]
 -- Quais as top 5 categorias por margem no Nordeste em 2025?
 SELECT
@@ -363,3 +423,51 @@ INNER JOIN SVBR_DEMO.GOLD.DIM_CLIENTE AS cl ON v.cliente_id = cl.cliente_id
 WHERE c.ano = 2025
 GROUP BY c.trimestre, cl.tipo_pessoa
 ORDER BY c.trimestre, cl.tipo_pessoa;
+
+-- aval_27_recorrencia_clientes_2025 [armadilha]
+-- Qual foi a taxa de recorrência de clientes em 2025?
+WITH notas_por_cliente AS (
+    SELECT
+        cliente_id,
+        COUNT(DISTINCT nota_id) AS notas
+    FROM SVBR_DEMO.GOLD.FATO_VENDAS
+    WHERE
+        nota_emitida
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+    GROUP BY cliente_id
+)
+
+SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+FROM notas_por_cliente;
+
+-- aval_28_clientes_ativos_2025 [direta]
+-- Quantos clientes ativos tivemos em 2025?
+SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE
+    nota_emitida
+    AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_29_receita_por_cliente_ativo_2025 [direta]
+-- Quanto cada cliente ativo gerou de receita em média em 2025?
+SELECT
+    ROUND(
+        SUM(vl_receita_liquida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+        2
+    ) AS receita_por_cliente_ativo
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_30_pecas_por_pedido_2025 [sinonimo]
+-- Em média, quantas peças cada pedido teve em 2025?
+SELECT
+    ROUND(SUM(qt_vendida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+        AS itens_por_nota
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_31_preco_medio_2025 [direta]
+-- Qual foi o preço médio por unidade vendida em 2025?
+SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
