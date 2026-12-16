@@ -31,6 +31,11 @@ Convenções que a Semantic View vai assumir:
 - Sem período na pergunta = **últimos 12 meses com dados** (até a última data de emissão da base).
   Os dados sintéticos vão de 01/01/2024 a 31/12/2025 e não andam com o relógio, então "últimos 12
   meses" contado a partir de hoje daria vazio.
+- **Concentração de receita** (verified queries `guia_concentracao_top10_clientes_2024` e
+  `aval_26`): participação da receita líquida dos N% maiores clientes na receita líquida total do
+  período. Só entram clientes com receita líquida positiva no período; o corte é
+  `CEIL(clientes ativos × N%)` clientes, ordenados por receita líquida decrescente (desempate por
+  `cliente_id`). Não é métrica da view: é consulta de guia, porque depende de ranking e janela.
 
 ## Alíquotas ilustrativas
 

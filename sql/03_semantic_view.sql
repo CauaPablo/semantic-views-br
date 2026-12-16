@@ -441,6 +441,33 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     ),
+    guia_concentracao_top10_clientes_2024 AS (
+        QUESTION 'Qual a concentração de receita: quanto da receita líquida de 2024 vem dos 10% maiores clientes?'
+        SQL '
+        WITH por_cliente AS (
+          SELECT
+            cliente_id,
+            SUM(receita_liquida_item) AS receita_liquida
+          FROM __vendas
+          WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY cliente_id
+          HAVING SUM(receita_liquida_item) > 0
+        ),
+        ranqueado AS (
+          SELECT
+            receita_liquida,
+            ROW_NUMBER() OVER (ORDER BY receita_liquida DESC, cliente_id) AS posicao,
+            COUNT(*) OVER () AS total_clientes
+          FROM por_cliente
+        )
+        SELECT
+          MAX(total_clientes) AS clientes_ativos,
+          COUNT_IF(posicao <= CEIL(total_clientes * 0.10)) AS clientes_no_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)), 2) AS receita_liquida_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
+        FROM ranqueado
+    '
+    ),
     aval_01_receita_liquida_2025 AS (
         QUESTION 'Qual foi a receita líquida em 2025?'
         SQL '
@@ -679,6 +706,33 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_26_concentracao_top20_clientes_2025 AS (
+        QUESTION 'Os 20% maiores clientes respondem por qual fatia da receita líquida de 2025?'
+        SQL '
+        WITH por_cliente AS (
+          SELECT
+            cliente_id,
+            SUM(receita_liquida_item) AS receita_liquida
+          FROM __vendas
+          WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY cliente_id
+          HAVING SUM(receita_liquida_item) > 0
+        ),
+        ranqueado AS (
+          SELECT
+            receita_liquida,
+            ROW_NUMBER() OVER (ORDER BY receita_liquida DESC, cliente_id) AS posicao,
+            COUNT(*) OVER () AS total_clientes
+          FROM por_cliente
+        )
+        SELECT
+          MAX(total_clientes) AS clientes_ativos,
+          COUNT_IF(posicao <= CEIL(total_clientes * 0.20)) AS clientes_no_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)), 2) AS receita_liquida_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
+        FROM ranqueado
     '
     )
 )

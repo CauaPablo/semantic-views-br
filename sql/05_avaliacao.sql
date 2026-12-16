@@ -247,6 +247,11 @@ FROM (
         'aval_25_pf_vs_pj_trimestre_2025',
         'ranking_comparacao',
         'Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.'
+    ),
+    (
+        'aval_26_concentracao_top20_clientes_2025',
+        'ranking_comparacao',
+        'Os 20% maiores clientes respondem por qual fatia da receita líquida de 2025?'
     )
     -- <<< PERGUNTAS <<<
 );

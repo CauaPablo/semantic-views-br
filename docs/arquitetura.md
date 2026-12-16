@@ -27,7 +27,7 @@ flowchart TB
         DCAL[DIM_CALENDARIO]
     end
     subgraph SEM["SVBR_DEMO.SEMANTIC"]
-        SV[[VENDAS_BR<br/>19 métricas · sinônimos PT-BR<br/>instruções · 37 verified queries]]
+        SV[[VENDAS_BR<br/>19 métricas · sinônimos PT-BR<br/>instruções · 39 verified queries]]
         AG[AGENTE_VENDAS_BR<br/>Cortex Agent]
     end
     subgraph EVAL["SVBR_DEMO.EVAL"]
@@ -48,7 +48,7 @@ flowchart TB
     SV --> CA[Cortex Analyst]
     SV --> AG --> CW[Snowflake CoWork]
     ST --> EX[EXECUTE_AI_EVALUATION] --> RES
-    SV -. 25 VQs de avaliação .-> EX
+    SV -. 26 VQs de avaliação .-> EX
 ```
 
 ## Por que cada camada existe
@@ -82,7 +82,7 @@ receita líquida: eles escolhem a métrica, e a métrica já está certa.
 | Impostos arredondados por item | É como uma nota fiscal faz. A diferença para "alíquota × total" é de centavos e está documentada. |
 | Devolução na data da venda | Deixa "receita de dezembro" estável. A contrapartida está nas limitações do README. |
 | Prefixo `vl_`/`qt_` na GOLD | Na Semantic View, um nome que é ao mesmo tempo coluna e expressão semântica resolve para a expressão. Sem o prefixo, o fato `receita_liquida_item AS receita_liquida` apontaria para a métrica. |
-| Todas as VQs dentro da view, avaliação seleciona 25 | É como a avaliação do Cortex Analyst funciona: o conjunto avaliado são as verified queries da view, e as selecionadas saem de uma cópia temporária durante a rodada. |
+| Todas as VQs dentro da view, avaliação seleciona 26 | É como a avaliação do Cortex Analyst funciona: o conjunto avaliado são as verified queries da view, e as selecionadas saem de uma cópia temporária durante a rodada. |
 | `eval/perguntas.yaml` como fonte única | O bloco de VQs do `03`, o gabarito do `04`, a tabela de tipos do `05` e a lista do config de avaliação são gerados por `eval/gerar_sql.py`. Ninguém edita quatro lugares à mão. |
 | Datas absolutas nas VQs | Recomendação da doc de avaliação: pergunta relativa ("último trimestre") faz o gabarito andar com o tempo. A instrução da view fixa o "hoje" em 31/12/2025. |
 
