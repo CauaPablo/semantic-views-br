@@ -14,7 +14,8 @@ evaluation:
   analyst_params:
     # TODO(verificar): o exemplo da doc usa o nome simples da view, e o 05 faz
     # USE SCHEMA SVBR_DEMO.SEMANTIC antes do CALL. Se não achar, use o nome
-    # qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR.
+    # qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR. Só a primeira rodada do 05
+    # confirma (a validação de 14/12/2026 rodou só do 00 ao 04).
     analyst_name: "VENDAS_BR"
     analyst_type: "SEMANTIC VIEW"
   source_metadata:

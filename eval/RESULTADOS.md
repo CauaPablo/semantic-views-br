@@ -2,8 +2,9 @@
 
 > **Nenhum número aqui é inventado.** Esta página é um modelo: os campos vazios são preenchidos
 > com a saída real do `sql/05_avaliacao.sql`. Enquanto estiverem vazios, o kit ainda não foi avaliado.
-> Para ver como a página fica preenchida, com números fictícios, veja o
-> [exemplo de preenchimento](exemplo-resultados.md).
+>
+> **Status em 14/12/2026:** a avaliação do Cortex Analyst ainda não foi rodada. Os scripts `00` a
+> `04` foram validados numa conta real (ver [Validação](../README.md#validação) no README).
 
 ## Como gerar
 
