@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (13) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (26) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (17) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (30) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -82,15 +82,6 @@ guia:
       FROM __vendas
       WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 
-  - id: guia_itens_por_nota_2024
-    pergunta: "Qual o número médio de itens por nota em 2024?"
-    sql: |
-      SELECT
-        ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
-          AS itens_por_nota
-      FROM __vendas
-      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
-
   - id: guia_ticket_medio_mensal_2024
     pergunta: "Qual o ticket médio por mês em 2024?"
     sql: |
@@ -157,6 +148,59 @@ guia:
       SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: guia_taxa_cancelamento_canal_2024
+    pergunta: "Qual a taxa de cancelamento por canal em 2024?"
+    sql: |
+      SELECT
+        canal,
+        ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+          AS taxa_cancelamento_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY canal
+      ORDER BY taxa_cancelamento_pct DESC
+
+  - id: guia_recorrencia_clientes_2024
+    pergunta: "Qual o percentual de clientes que compraram mais de uma vez em 2024?"
+    sql: |
+      WITH notas_por_cliente AS (
+        SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+        GROUP BY cliente_id
+      )
+      SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+      FROM notas_por_cliente
+
+  - id: guia_clientes_ativos_2024
+    pergunta: "Quantos clientes compraram em 2024?"
+    sql: |
+      SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+      FROM __vendas
+      WHERE nota_emitida
+        AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_receita_por_cliente_ativo_2024
+    pergunta: "Qual foi a receita líquida por cliente ativo em 2024?"
+    sql: |
+      SELECT
+        ROUND(
+          SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+          2
+        ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_itens_por_nota_2024
+    pergunta: "Qual o número médio de itens por nota em 2024?"
+    sql: |
+      SELECT
+        ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+          AS itens_por_nota
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -325,6 +369,16 @@ avaliacao:
       FROM __vendas
       WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
 
+  - id: aval_26_taxa_cancelamento_2025
+    tipo: armadilha
+    pergunta: "Qual foi a taxa de cancelamento, em valor, em 2025?"
+    sql: |
+      SELECT
+        ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+          AS taxa_cancelamento_pct
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
   # --- rankings e comparações ----------------------------------------------
   - id: aval_20_top5_categorias_margem_nordeste_2025
     tipo: ranking_comparacao
@@ -403,7 +457,42 @@ avaliacao:
       GROUP BY c.trimestre, cl.tipo_pessoa
       ORDER BY c.trimestre, cl.tipo_pessoa
 
-  - id: aval_26_pecas_por_pedido_2025
+  - id: aval_27_recorrencia_clientes_2025
+    tipo: armadilha
+    pergunta: "Qual foi a taxa de recorrência de clientes em 2025?"
+    sql: |
+      WITH notas_por_cliente AS (
+        SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+        GROUP BY cliente_id
+      )
+      SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+      FROM notas_por_cliente
+
+  - id: aval_28_clientes_ativos_2025
+    tipo: direta
+    pergunta: "Quantos clientes ativos tivemos em 2025?"
+    sql: |
+      SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+      FROM __vendas
+      WHERE nota_emitida
+        AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_29_receita_por_cliente_ativo_2025
+    tipo: direta
+    pergunta: "Quanto cada cliente ativo gerou de receita em média em 2025?"
+    sql: |
+      SELECT
+        ROUND(
+          SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+          2
+        ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_30_pecas_por_pedido_2025
     tipo: sinonimo
     pergunta: "Em média, quantas peças cada pedido teve em 2025?"
     sql: |
