@@ -21,7 +21,8 @@
 --   https://docs.snowflake.com/en/sql-reference/sql/put
 --   https://docs.snowflake.com/en/user-guide/data-load-local-file-system-stage-ui
 --
--- TODO(verificar):
+-- TODO(verificar): continuam abertos depois da validação de 14/12/2026, que
+-- rodou só do 00 ao 04. Só a primeira rodada deste script confirma:
 --   1. analyst_name no YAML: o exemplo da doc usa o nome simples da view
 --      ("VENDAS_BR"). Por isso o script faz USE SCHEMA SVBR_DEMO.SEMANTIC antes
 --      do CALL. Se a rodada não achar a view, tente o nome qualificado.
