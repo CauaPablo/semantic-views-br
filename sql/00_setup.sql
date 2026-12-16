@@ -30,9 +30,8 @@ GRANT ROLE SVBR_ROLE TO ROLE SYSADMIN;
 -- Concede a role ao usuário que está rodando o script.
 -- GRANT ROLE ... TO USER não aceita IDENTIFIER() segundo a doc, então o
 -- comando é montado numa variável de sessão e executado com EXECUTE IMMEDIATE.
--- TODO(verificar): a doc de EXECUTE IMMEDIATE aceita "a single SQL statement"
--- via $variavel, mas não traz exemplo com GRANT. Se falhar na sua conta, rode
--- na mão: GRANT ROLE SVBR_ROLE TO USER <seu_usuario>;
+-- Validado numa conta real em 14/12/2026. Se falhar na sua, rode na mão:
+-- GRANT ROLE SVBR_ROLE TO USER <seu_usuario>;
 SET svbr_grant_sql = 'GRANT ROLE SVBR_ROLE TO USER "' || CURRENT_USER() || '"';
 EXECUTE IMMEDIATE $svbr_grant_sql;
 

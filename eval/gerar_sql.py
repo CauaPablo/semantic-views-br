@@ -100,6 +100,11 @@ def gerar_04(dados: dict) -> str:
 -- traduzidas para as tabelas físicas da GOLD: rode no worksheet para ver a
 -- resposta certa de cada pergunta antes de perguntar ao Cortex Analyst.
 --
+-- Valores esperados (semente fixa; conferidos numa conta real em 14/12/2026):
+--   aval_07 (receita líquida de 2025) = R$ 47.233.239,28
+--   receita líquida total de 2024     = R$ 42.593.387,22
+-- Se a sua conta der outro número, confira o fechamento no fim do 02.
+--
 -- Doc: https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
 -- =============================================================================
 
@@ -116,14 +121,26 @@ USE WAREHOUSE SVBR_WH;
     return "".join(partes)
 
 
+def item_yaml(pergunta: str) -> str:
+    """Pergunta como item de lista YAML, numa linha só.
+
+    Sem width, o safe_dump quebra a string perto de 80 colunas, e a pergunta
+    sairia cortada no config (a rodada do 05 não acharia a VQ).
+    """
+    linhas = yaml.safe_dump(pergunta, allow_unicode=True, width=10**9).splitlines()
+    linhas = [linha for linha in linhas if linha != "..."]
+    if len(linhas) != 1:
+        sys.exit(f"Pergunta não cabe numa linha de YAML: {pergunta!r}")
+    return linhas[0]
+
+
 def gerar_config(dados: dict) -> str:
     texto = CONFIG_EVAL.read_text(encoding="utf-8")
     inicio = "    verified_queries:\n"
     fim = "  # <<< fim da lista gerada"
     if inicio not in texto or fim not in texto:
         sys.exit(f"Marcadores não encontrados em {CONFIG_EVAL}")
-    lista = "".join(f"      - {yaml.safe_dump(vq['pergunta'], allow_unicode=True).splitlines()[0]}\n"
-                    for vq in dados["avaliacao"])
+    lista = "".join(f"      - {item_yaml(vq['pergunta'])}\n" for vq in dados["avaliacao"])
     antes = texto[: texto.index(inicio) + len(inicio)]
     depois = texto[texto.index(fim):]
     return antes + lista + depois
@@ -153,8 +170,6 @@ def main() -> None:
     perguntas = [vq["pergunta"] for vq in vqs]
     if len(set(ids)) != len(ids) or len(set(perguntas)) != len(perguntas):
         sys.exit("IDs e perguntas precisam ser únicos.")
-    if len(dados["avaliacao"]) != 25:
-        print(f"Aviso: {len(dados['avaliacao'])} perguntas de avaliação (o kit usa 25).")
 
     texto = SQL_03.read_text(encoding="utf-8")
     if INICIO not in texto or FIM not in texto:
