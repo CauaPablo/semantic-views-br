@@ -21,9 +21,25 @@ modelo, não a regra.
 | CMV | (quantidade − quantidade devolvida) × custo unitário | `VL_CMV` |
 | Margem bruta | Receita líquida − CMV | `VL_MARGEM_BRUTA` |
 | Ticket médio | Receita líquida ÷ nº de notas emitidas | calculado na Semantic View |
+| Taxa de cancelamento % | Valor cancelado ÷ (receita bruta + valor cancelado) × 100 | calculado na Semantic View (`VL_CANCELADO` / `VL_RECEITA_BRUTA`) |
+| Taxa de recorrência de clientes | Clientes com 2 ou mais notas **emitidas** no período ÷ clientes com 1 ou mais notas emitidas no período, × 100 | verified query (ver abaixo) |
+| Clientes ativos | Nº de clientes distintos com pelo menos uma nota **emitida** no período (cadastro sem compra e nota cancelada não contam) | calculado na Semantic View (`clientes_ativos`) |
+| Receita por cliente ativo | Receita líquida ÷ clientes ativos | calculado na Semantic View (`receita_por_cliente_ativo`) |
+| Itens por nota | Quantidade vendida (unidades) ÷ nº de notas emitidas | calculado na Semantic View (`itens_por_nota`) |
+| Preço médio praticado | Receita bruta ÷ quantidade vendida (R$ por unidade, antes de descontos e impostos) | calculado na Semantic View (`preco_medio_praticado`) |
+| Desconto médio % | Descontos ÷ receita bruta × 100 (base é a bruta, não a líquida) | calculado na Semantic View |
+| Carga tributária % | Impostos sobre venda ÷ receita bruta × 100 (base é a bruta, não a líquida). Alíquotas ilustrativas, não use como referência fiscal | calculado na Semantic View |
+| Curva ABC | Itens em ordem decrescente de receita líquida, com participação acumulada. A: participação acumulada antes do item < 80% (quem cruza os 80% é A); B: o mesmo com 95%; C: o resto | verified query |
+| Markup | Receita líquida ÷ CMV, em múltiplo (1,8 = vende por 1,8 vez o custo; não é percentual nem a margem) | calculado na Semantic View |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.
+
+**Recorrência não é métrica da Semantic View.** Ela precisa agregar duas vezes (notas por cliente,
+depois clientes por faixa), e uma métrica da view só faz uma agregação. Por isso ela vive como
+verified query (`guia_recorrencia_clientes_2024`, com `aval_27_recorrencia_clientes_2025` na
+avaliação) e como regra no `AI_SQL_GENERATION`. Notas canceladas não contam, e o denominador é só
+quem comprou no período, não a base cadastrada.
 
 Convenções que a Semantic View vai assumir:
 
@@ -31,8 +47,12 @@ Convenções que a Semantic View vai assumir:
 - Sem período na pergunta = **últimos 12 meses com dados** (até a última data de emissão da base).
   Os dados sintéticos vão de 01/01/2024 a 31/12/2025 e não andam com o relógio, então "últimos 12
   meses" contado a partir de hoje daria vazio.
+- **Participação %** de um grupo (canal, UF, região, categoria) = receita líquida do grupo ÷ receita
+  líquida total do mesmo período × 100. Não é métrica da Semantic View: o total precisa de função de
+  janela (`SUM(SUM(...)) OVER ()`), então ela vive nas verified queries `guia_participacao_canal_2024`
+  e `aval_35_participacao_categoria_2025` e na instrução 10 do `AI_SQL_GENERATION`.
 - **Concentração de receita** (verified queries `guia_concentracao_top10_clientes_2024` e
-  `aval_26`): participação da receita líquida dos N% maiores clientes na receita líquida total do
+  `aval_37`): participação da receita líquida dos N% maiores clientes na receita líquida total do
   período. Só entram clientes com receita líquida positiva no período; o corte é
   `CEIL(clientes ativos × N%)` clientes, ordenados por receita líquida decrescente (desempate por
   `cliente_id`). Não é métrica da view: é consulta de guia, porque depende de ranking e janela.

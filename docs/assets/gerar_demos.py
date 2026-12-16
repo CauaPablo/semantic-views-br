@@ -79,11 +79,11 @@ def demo_cowork():
     b.append(f'<g opacity="0">{show(6.6)}{"".join(g)}</g>')
     # resposta
     r = [f'<rect x="24" y="362" width="620" height="100" rx="14" fill="{CARD}" stroke="{OK}" stroke-opacity="0.6"/>',
-         text(44, 392, "Receita líquida em 2025: R$ 41.327.918,56", 17, TXT, 600),
+         text(44, 392, "Receita líquida em 2025: R$ 47.233.239,28", 17, TXT, 600),
          text(44, 418, "= receita bruta − ICMS − PIS − COFINS − devoluções − descontos", 14, DIM),
          text(44, 442, "Alíquotas ilustrativas, não use como referência fiscal.", 13, YEL)]
     b.append(f'<g opacity="0">{show(8.6)}{"".join(r)}</g>')
-    b.append(rodape(w, h, "Valores de exemplo. Rode o kit numa conta trial para ver os números da base sintética."))
+    b.append(rodape(w, h, "Receita líquida da base sintética do kit (semente fixa), conferida em 14/12/2026. Fluxo do agente ilustrativo."))
     return svg(w, h, dur, "\n".join(b), "Demo: pergunta em português no agente, resposta com a receita líquida")
 
 
@@ -93,9 +93,9 @@ def demo_quickstart():
         ("00_setup.sql", "role, warehouse X-SMALL (suspende em 60 s), database SVBR_DEMO"),
         ("01_dados_sinteticos.sql", "Loja Exemplo: clientes, produtos, notas, itens, devoluções"),
         ("02_pipeline.sql", "Dynamic Tables RAW → SILVER → GOLD com a regra de receita"),
-        ("03_semantic_view.sql", "VENDAS_BR: 19 métricas, sinônimos PT-BR, 37 verified queries"),
+        ("03_semantic_view.sql", "VENDAS_BR: 27 métricas, sinônimos PT-BR, 64 verified queries"),
         ("04_verified_queries.sql", "gabarito executável das perguntas"),
-        ("05_avaliacao.sql", "Cortex Analyst responde as 25 perguntas, acurácia por tipo"),
+        ("05_avaliacao.sql", "Cortex Analyst responde as 37 perguntas, acurácia por tipo"),
         ("06_agente.sql", "AGENTE_VENDAS_BR pronto para perguntar no CoWork"),
         ("99_cleanup.sql", "quando terminar: derruba tudo"),
     ]
