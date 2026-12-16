@@ -296,6 +296,10 @@ METRICS (
     WITH SYNONYMS = ('preço médio', 'preço médio de venda', 'preço médio por unidade', 'preço médio praticado')
     COMMENT = 'Receita bruta dividida pelas unidades vendidas: preço médio praticado por unidade, em R$, antes de descontos e impostos.',
 
+    vendas.desconto_medio_pct AS vendas.descontos / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('desconto médio', '% de desconto', 'percentual de desconto', 'taxa de desconto')
+    COMMENT = 'Descontos concedidos sobre receita bruta, em %. A base é a receita bruta, não a líquida.',
+
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
     COMMENT = 'Margem bruta sobre receita líquida, em %.',
@@ -326,7 +330,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.
 13. "Receita por cliente ativo", "receita média por cliente" e "quanto cada cliente gerou em média" são a métrica receita_por_cliente_ativo: receita_liquida dividida por clientes_ativos. "Faturamento por cliente" ou "receita por cliente" sem a palavra média pede a lista por cliente: agrupe a receita_liquida por cliente.
 14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).
-15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).'
+15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).
+16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -535,6 +540,19 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
         FROM __vendas
         WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_desconto_medio_categoria_2024 AS (
+        QUESTION 'Qual o desconto médio percentual por categoria em 2024?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.valor_desconto_item) / NULLIF(SUM(v.receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY desconto_medio_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -836,6 +854,15 @@ AI_VERIFIED_QUERIES (
         QUESTION 'Qual foi o preço médio por unidade vendida em 2025?'
         SQL '
         SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_32_desconto_medio_2025 AS (
+        QUESTION 'Qual foi o desconto médio em percentual em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '

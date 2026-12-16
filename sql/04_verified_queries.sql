@@ -204,6 +204,17 @@ SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_med
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
+-- guia_desconto_medio_categoria_2024
+-- Qual o desconto médio percentual por categoria em 2024?
+SELECT
+    p.categoria,
+    ROUND(SUM(v.vl_desconto) / NULLIF(SUM(v.vl_receita_bruta), 0) * 100, 2) AS desconto_medio_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_PRODUTO AS p ON v.produto_id = p.produto_id
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY p.categoria
+ORDER BY desconto_medio_pct DESC;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -469,5 +480,11 @@ WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 -- aval_31_preco_medio_2025 [direta]
 -- Qual foi o preço médio por unidade vendida em 2025?
 SELECT ROUND(SUM(vl_receita_bruta) / NULLIF(SUM(qt_vendida), 0), 2) AS preco_medio_praticado
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_32_desconto_medio_2025 [armadilha]
+-- Qual foi o desconto médio em percentual em 2025?
+SELECT ROUND(SUM(vl_desconto) / NULLIF(SUM(vl_receita_bruta), 0) * 100, 2) AS desconto_medio_pct
 FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
