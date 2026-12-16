@@ -13,7 +13,8 @@
 --   https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/deploy-agents
 --   https://docs.snowflake.com/en/sql-reference/functions/data_agent_run-snowflake-cortex
 --
--- TODO(verificar):
+-- TODO(verificar): continuam abertos depois da validação de 14/12/2026, que
+-- rodou só do 00 ao 04. Só a primeira execução deste script confirma:
 --   1. execution_environment dentro de tool_resources: a doc mostra essa chave
 --      no exemplo da API REST, não no exemplo do CREATE AGENT. Se o CREATE
 --      reclamar, remova o bloco e escolha o warehouse na UI do agente.

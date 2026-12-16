@@ -2,9 +2,9 @@
 #
 # Formato da doc: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 # O conjunto de avaliação são as verified queries da própria Semantic View.
-# A lista abaixo seleciona as 25 do grupo "avaliacao" de eval/perguntas.yaml;
+# A lista abaixo seleciona as 29 do grupo "avaliacao" de eval/perguntas.yaml;
 # durante a rodada, a Snowflake tira essas VQs de uma cópia temporária da view,
-# e as 12 de "guia" continuam guiando o Analyst.
+# e as 16 de "guia" continuam guiando o Analyst.
 #
 # A lista entre "verified_queries:" e o marcador de fim é GERADA por
 # eval/gerar_sql.py. Não edite à mão.
@@ -14,7 +14,8 @@ evaluation:
   analyst_params:
     # TODO(verificar): o exemplo da doc usa o nome simples da view, e o 05 faz
     # USE SCHEMA SVBR_DEMO.SEMANTIC antes do CALL. Se não achar, use o nome
-    # qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR.
+    # qualificado SVBR_DEMO.SEMANTIC.VENDAS_BR. Só a primeira rodada do 05
+    # confirma (a validação de 14/12/2026 rodou só do 00 ao 04).
     analyst_name: "VENDAS_BR"
     analyst_type: "SEMANTIC VIEW"
   source_metadata:
@@ -39,12 +40,15 @@ evaluation:
       - Quanto pagamos de ICMS em 2025?
       - Quantas notas foram canceladas em 2025?
       - Qual foi o total de descontos concedidos em 2025?
+      - Qual foi a taxa de cancelamento, em valor, em 2025?
       - Quais as top 5 categorias por margem no Nordeste em 2025?
       - Quais os 5 estados com maior receita líquida em 2025?
       - Quanto a receita líquida cresceu de 2024 para 2025, em percentual?
       - Qual canal teve a maior taxa de devolução em 2025?
       - Qual mês de 2025 teve a maior receita líquida?
       - Compare a receita líquida de pessoa física e pessoa jurídica por trimestre em 2025.
+      - Qual foi a taxa de recorrência de clientes em 2025?
+      - Quantos clientes ativos tivemos em 2025?
       - Quanto cada cliente ativo gerou de receita em média em 2025?
   # <<< fim da lista gerada
 metrics:
