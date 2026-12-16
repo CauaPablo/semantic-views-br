@@ -284,6 +284,10 @@ METRICS (
     WITH SYNONYMS = ('valor médio por pedido', 'ticket', 'valor médio da nota')
     COMMENT = 'Receita líquida dividida pelo número de notas emitidas.',
 
+    vendas.receita_por_cliente_ativo AS vendas.receita_liquida / NULLIF(vendas.clientes_ativos, 0)
+    WITH SYNONYMS = ('receita média por cliente', 'receita por cliente ativo', 'receita média por comprador')
+    COMMENT = 'Receita líquida dividida pelo número de clientes ativos (com nota emitida) no período.',
+
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
     COMMENT = 'Margem bruta sobre receita líquida, em %.',
@@ -311,7 +315,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
 10. "Taxa de cancelamento" é em valor: valor_cancelado / (receita_bruta + valor_cancelado) * 100 (métrica taxa_cancelamento_pct). Não confunda com notas_canceladas, que é a quantidade de notas.
 11. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.
-12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.'
+12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.
+13. "Receita por cliente ativo", "receita média por cliente" e "quanto cada cliente gerou em média" são a métrica receita_por_cliente_ativo: receita_liquida dividida por clientes_ativos. "Faturamento por cliente" ou "receita por cliente" sem a palavra média pede a lista por cliente: agrupe a receita_liquida por cliente.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -490,6 +495,18 @@ AI_VERIFIED_QUERIES (
         FROM __vendas
         WHERE nota_emitida
           AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_receita_por_cliente_ativo_2024 AS (
+        QUESTION 'Qual foi a receita líquida por cliente ativo em 2024?'
+        SQL '
+        SELECT
+          ROUND(
+            SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+            2
+          ) AS receita_por_cliente_ativo
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -763,6 +780,18 @@ AI_VERIFIED_QUERIES (
         FROM __vendas
         WHERE nota_emitida
           AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_29_receita_por_cliente_ativo_2025 AS (
+        QUESTION 'Quanto cada cliente ativo gerou de receita em média em 2025?'
+        SQL '
+        SELECT
+          ROUND(
+            SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+            2
+          ) AS receita_por_cliente_ativo
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )

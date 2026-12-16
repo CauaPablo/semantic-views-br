@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (15) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (28) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (16) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (29) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -181,6 +181,17 @@ guia:
       FROM __vendas
       WHERE nota_emitida
         AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+
+  - id: guia_receita_por_cliente_ativo_2024
+    pergunta: "Qual foi a receita líquida por cliente ativo em 2024?"
+    sql: |
+      SELECT
+        ROUND(
+          SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+          2
+        ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -459,3 +470,15 @@ avaliacao:
       FROM __vendas
       WHERE nota_emitida
         AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_29_receita_por_cliente_ativo_2025
+    tipo: direta
+    pergunta: "Quanto cada cliente ativo gerou de receita em média em 2025?"
+    sql: |
+      SELECT
+        ROUND(
+          SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+          2
+        ) AS receita_por_cliente_ativo
+      FROM __vendas
+      WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31'

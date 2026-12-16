@@ -180,6 +180,16 @@ WHERE
     nota_emitida
     AND data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
 
+-- guia_receita_por_cliente_ativo_2024
+-- Qual foi a receita líquida por cliente ativo em 2024?
+SELECT
+    ROUND(
+        SUM(vl_receita_liquida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+        2
+    ) AS receita_por_cliente_ativo
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2024-01-01' AND '2024-12-31';
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -423,3 +433,13 @@ FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE
     nota_emitida
     AND data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_29_receita_por_cliente_ativo_2025 [direta]
+-- Quanto cada cliente ativo gerou de receita em média em 2025?
+SELECT
+    ROUND(
+        SUM(vl_receita_liquida) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+        2
+    ) AS receita_por_cliente_ativo
+FROM SVBR_DEMO.GOLD.FATO_VENDAS
+WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
