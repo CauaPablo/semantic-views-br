@@ -23,17 +23,21 @@
 --   https://docs.snowflake.com/en/user-guide/views-semantic/querying
 --   https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 --
--- TODO(verificar): pontos que a doc não mostra com exemplo e precisam do
--- primeiro CREATE numa conta real:
---   1. COUNT(DISTINCT IFF(...)) como expressão de métrica (a doc só exige
---      "an aggregate function"; não há exemplo com COUNT DISTINCT).
---   2. JOIN explícito entre tabelas lógicas (__vendas JOIN __ufs) no SQL das
---      verified queries. A doc de VQ só mostra consulta numa tabela lógica.
---   3. Aspas simples dentro do SQL das VQs escapadas como '' (regra geral de
---      string literal do Snowflake; a doc de AI_VERIFIED_QUERIES não comenta).
---   4. Dimensões com o mesmo nome em tabelas lógicas diferentes
---      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
---      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
+-- Validado numa conta real em 14/12/2026: o CREATE SEMANTIC VIEW passou sem
+-- alteração, o que confirma três pontos que a doc não mostrava com exemplo:
+-- COUNT(DISTINCT IFF(...)) como expressão de métrica, aspas simples escapadas
+-- como '' no SQL das VQs e dimensões com o mesmo nome em tabelas lógicas
+-- diferentes (vendas.cliente_id e clientes.cliente_id; idem produto_id).
+--
+-- TODO(verificar): JOIN explícito entre tabelas lógicas (__vendas JOIN __ufs)
+-- no SQL das verified queries. O CREATE passou, mas a doc não diz se ele
+-- executa o SQL das VQs; quem confirma é a avaliação do 05 (que usa as VQs
+-- como gabarito) ou uma pergunta ao Cortex Analyst. A doc de VQ só mostra
+-- consulta numa tabela lógica.
+--
+-- TODO(verificar): CTE (WITH) e COUNT_IF sobre tabela lógica (__vendas) no SQL
+-- das VQs de recorrência de clientes. É SQL comum, mas a doc de VQ não mostra
+-- exemplo; como no item acima, só o 05 ou uma pergunta ao Analyst confirma.
 --
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
@@ -272,9 +276,29 @@ METRICS (
     WITH SYNONYMS = ('cancelamentos', 'pedidos cancelados')
     COMMENT = 'Número de notas fiscais canceladas.',
 
+    vendas.clientes_ativos AS COUNT(DISTINCT IFF(vendas.nota_emitida, vendas.cliente_id, NULL))
+    WITH SYNONYMS = ('clientes que compraram', 'base ativa', 'clientes compradores')
+    COMMENT = 'Número de clientes distintos com pelo menos uma nota emitida no período. Notas canceladas não contam.',
+
     vendas.ticket_medio AS vendas.receita_liquida / NULLIF(vendas.notas_emitidas, 0)
     WITH SYNONYMS = ('valor médio por pedido', 'ticket', 'valor médio da nota')
     COMMENT = 'Receita líquida dividida pelo número de notas emitidas.',
+
+    vendas.receita_por_cliente_ativo AS vendas.receita_liquida / NULLIF(vendas.clientes_ativos, 0)
+    WITH SYNONYMS = ('receita média por cliente', 'receita por cliente ativo', 'receita média por comprador')
+    COMMENT = 'Receita líquida dividida pelo número de clientes ativos (com nota emitida) no período.',
+
+    vendas.itens_por_nota AS vendas.quantidade_vendida / NULLIF(vendas.notas_emitidas, 0)
+    WITH SYNONYMS = ('unidades por nota', 'peças por nota', 'itens por pedido', 'média de peças por pedido')
+    COMMENT = 'Unidades vendidas divididas pelo número de notas emitidas (média de peças por nota).',
+
+    vendas.preco_medio_praticado AS vendas.receita_bruta / NULLIF(vendas.quantidade_vendida, 0)
+    WITH SYNONYMS = ('preço médio', 'preço médio de venda', 'preço médio por unidade', 'preço médio praticado')
+    COMMENT = 'Receita bruta dividida pelas unidades vendidas: preço médio praticado por unidade, em R$, antes de descontos e impostos.',
+
+    vendas.desconto_medio_pct AS vendas.descontos / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('desconto médio', '% de desconto', 'percentual de desconto', 'taxa de desconto')
+    COMMENT = 'Descontos concedidos sobre receita bruta, em %. A base é a receita bruta, não a líquida.',
 
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
@@ -284,9 +308,9 @@ METRICS (
     WITH SYNONYMS = ('taxa de devolução', '% de devolução', 'índice de devolução')
     COMMENT = 'Devoluções sobre receita bruta, em %.',
 
-    vendas.desconto_medio_pct AS vendas.descontos / NULLIF(vendas.receita_bruta, 0) * 100
-    WITH SYNONYMS = ('desconto médio', '% de desconto', 'percentual de desconto', 'taxa de desconto')
-    COMMENT = 'Descontos concedidos sobre receita bruta, em %. A base é a receita bruta, não a líquida.'
+    vendas.taxa_cancelamento_pct AS vendas.valor_cancelado / NULLIF(vendas.receita_bruta + vendas.valor_cancelado, 0) * 100
+    WITH SYNONYMS = ('taxa de cancelamento', '% de cancelamento', 'índice de cancelamento')
+    COMMENT = 'Valor cancelado sobre (receita bruta + valor cancelado), em %.'
 )
 
 COMMENT = 'semantic-views-br: métricas de vendas da Loja Exemplo (dados sintéticos). Alíquotas ilustrativas.'
@@ -301,7 +325,13 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
 9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
-10. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.'
+10. "Taxa de cancelamento" é em valor: valor_cancelado / (receita_bruta + valor_cancelado) * 100 (métrica taxa_cancelamento_pct). Não confunda com notas_canceladas, que é a quantidade de notas.
+11. Recorrência de clientes ("taxa de recorrência", "clientes recorrentes", "compraram mais de uma vez") é o percentual de clientes com 2 ou mais notas emitidas no período sobre os clientes com 1 ou mais notas emitidas no período. Conte notas com COUNT(DISTINCT nota_id) e nota_emitida = TRUE por cliente_id numa subconsulta, depois conte os clientes; notas canceladas não contam.
+12. "Clientes ativos" (ou "clientes que compraram", "quantos clientes compraram") é a métrica clientes_ativos: clientes distintos com pelo menos uma nota emitida no período. Cliente cadastrado que não comprou no período não conta. Só conte a tabela clientes quando a pergunta for sobre clientes cadastrados.
+13. "Receita por cliente ativo", "receita média por cliente" e "quanto cada cliente gerou em média" são a métrica receita_por_cliente_ativo: receita_liquida dividida por clientes_ativos. "Faturamento por cliente" ou "receita por cliente" sem a palavra média pede a lista por cliente: agrupe a receita_liquida por cliente.
+14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).
+15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).
+16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -399,18 +429,6 @@ AI_VERIFIED_QUERIES (
         ORDER BY taxa_devolucao_pct DESC
     '
     ),
-    guia_desconto_medio_categoria_2024 AS (
-        QUESTION 'Qual o desconto médio percentual por categoria em 2024?'
-        SQL '
-        SELECT
-          categoria,
-          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
-        FROM __vendas
-        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
-        GROUP BY categoria
-        ORDER BY desconto_medio_pct DESC
-    '
-    ),
     guia_margem_por_categoria_2024 AS (
         QUESTION 'Qual a margem bruta e a margem bruta percentual por categoria em 2024?'
         SQL '
@@ -456,6 +474,85 @@ AI_VERIFIED_QUERIES (
         SELECT ROUND(SUM(receita_liquida_item), 2) AS receita_liquida
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    guia_taxa_cancelamento_canal_2024 AS (
+        QUESTION 'Qual a taxa de cancelamento por canal em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+            AS taxa_cancelamento_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY taxa_cancelamento_pct DESC
+    '
+    ),
+    guia_recorrencia_clientes_2024 AS (
+        QUESTION 'Qual o percentual de clientes que compraram mais de uma vez em 2024?'
+        SQL '
+        WITH notas_por_cliente AS (
+          SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+          FROM __vendas
+          WHERE nota_emitida
+            AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY cliente_id
+        )
+        SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+        FROM notas_por_cliente
+    '
+    ),
+    guia_clientes_ativos_2024 AS (
+        QUESTION 'Quantos clientes compraram em 2024?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_receita_por_cliente_ativo_2024 AS (
+        QUESTION 'Qual foi a receita líquida por cliente ativo em 2024?'
+        SQL '
+        SELECT
+          ROUND(
+            SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+            2
+          ) AS receita_por_cliente_ativo
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_itens_por_nota_2024 AS (
+        QUESTION 'Qual o número médio de itens por nota em 2024?'
+        SQL '
+        SELECT
+          ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+            AS itens_por_nota
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_preco_medio_praticado_2024 AS (
+        QUESTION 'Qual o preço médio praticado por unidade em 2024?'
+        SQL '
+        SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+    '
+    ),
+    guia_desconto_medio_categoria_2024 AS (
+        QUESTION 'Qual o desconto médio percentual por categoria em 2024?'
+        SQL '
+        SELECT
+          p.categoria,
+          ROUND(SUM(v.valor_desconto_item) / NULLIF(SUM(v.receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+        FROM __vendas AS v
+        INNER JOIN __produtos AS p ON v.produto_id = p.produto_id
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY p.categoria
+        ORDER BY desconto_medio_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -621,11 +718,12 @@ AI_VERIFIED_QUERIES (
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     ),
-    aval_26_desconto_medio_2025 AS (
-        QUESTION 'Qual foi o desconto médio em percentual em 2025?'
+    aval_26_taxa_cancelamento_2025 AS (
+        QUESTION 'Qual foi a taxa de cancelamento, em valor, em 2025?'
         SQL '
         SELECT
-          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+          ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
+            AS taxa_cancelamento_pct
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
@@ -705,6 +803,68 @@ AI_VERIFIED_QUERIES (
         WHERE c.ano = 2025
         GROUP BY c.trimestre, cl.tipo_pessoa
         ORDER BY c.trimestre, cl.tipo_pessoa
+    '
+    ),
+    aval_27_recorrencia_clientes_2025 AS (
+        QUESTION 'Qual foi a taxa de recorrência de clientes em 2025?'
+        SQL '
+        WITH notas_por_cliente AS (
+          SELECT cliente_id, COUNT(DISTINCT nota_id) AS notas
+          FROM __vendas
+          WHERE nota_emitida
+            AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY cliente_id
+        )
+        SELECT ROUND(COUNT_IF(notas >= 2) / NULLIF(COUNT(*), 0) * 100, 2) AS recorrencia_pct
+        FROM notas_por_cliente
+    '
+    ),
+    aval_28_clientes_ativos_2025 AS (
+        QUESTION 'Quantos clientes ativos tivemos em 2025?'
+        SQL '
+        SELECT COUNT(DISTINCT cliente_id) AS clientes_ativos
+        FROM __vendas
+        WHERE nota_emitida
+          AND data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_29_receita_por_cliente_ativo_2025 AS (
+        QUESTION 'Quanto cada cliente ativo gerou de receita em média em 2025?'
+        SQL '
+        SELECT
+          ROUND(
+            SUM(receita_liquida_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, cliente_id, NULL)), 0),
+            2
+          ) AS receita_por_cliente_ativo
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_30_pecas_por_pedido_2025 AS (
+        QUESTION 'Em média, quantas peças cada pedido teve em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(quantidade_item) / NULLIF(COUNT(DISTINCT IFF(nota_emitida, nota_id, NULL)), 0), 2)
+            AS itens_por_nota
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_31_preco_medio_2025 AS (
+        QUESTION 'Qual foi o preço médio por unidade vendida em 2025?'
+        SQL '
+        SELECT ROUND(SUM(receita_bruta_item) / NULLIF(SUM(quantidade_item), 0), 2) AS preco_medio_praticado
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_32_desconto_medio_2025 AS (
+        QUESTION 'Qual foi o desconto médio em percentual em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
     )
 )
