@@ -22,14 +22,14 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 19 |
-| Perguntas avaliadas | 32 |
+| Verified queries de guia na view | 20 |
+| Perguntas avaliadas | 33 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 32 | | |
+| **Total** | 33 | | |
 
 ## Acurácia por tipo de pergunta
 
@@ -37,7 +37,7 @@
 |---|---|---:|---:|---:|
 | direta | métrica e período explícitos, clientes ativos | 9 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 8 | | |
-| armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 9 | | |
+| armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 10 | | |
 | ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 6 | | |
 
 ## Perguntas que falharam
@@ -85,6 +85,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_30` | sinonimo | Em média, quantas peças cada pedido teve em 2025? | | |
 | `aval_31` | direta | Qual foi o preço médio por unidade vendida em 2025? | | |
 | `aval_32` | armadilha | Qual foi o desconto médio em percentual em 2025? | | |
+| `aval_33` | armadilha | Qual foi a carga tributária percentual em 2025? | | |
 
 ## Histórico
 

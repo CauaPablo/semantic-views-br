@@ -300,6 +300,10 @@ METRICS (
     WITH SYNONYMS = ('desconto médio', '% de desconto', 'percentual de desconto', 'taxa de desconto')
     COMMENT = 'Descontos concedidos sobre receita bruta, em %. A base é a receita bruta, não a líquida.',
 
+    vendas.carga_tributaria_pct AS vendas.impostos_sobre_venda / NULLIF(vendas.receita_bruta, 0) * 100
+    WITH SYNONYMS = ('carga tributária', '% de impostos', 'percentual de impostos', 'peso dos impostos')
+    COMMENT = 'ICMS + PIS + COFINS ilustrativos sobre receita bruta, em %. A base é a receita bruta, não a líquida. Valores ilustrativos, não use como referência fiscal.',
+
     vendas.margem_bruta_pct AS vendas.margem_bruta / NULLIF(vendas.receita_liquida, 0) * 100
     WITH SYNONYMS = ('margem percentual', 'margem bruta percentual', '% de margem')
     COMMENT = 'Margem bruta sobre receita líquida, em %.',
@@ -331,11 +335,12 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 13. "Receita por cliente ativo", "receita média por cliente" e "quanto cada cliente gerou em média" são a métrica receita_por_cliente_ativo: receita_liquida dividida por clientes_ativos. "Faturamento por cliente" ou "receita por cliente" sem a palavra média pede a lista por cliente: agrupe a receita_liquida por cliente.
 14. "Itens por nota", "peças por pedido" e "unidades por nota" significam itens_por_nota: quantidade_vendida dividida por notas_emitidas (unidades, não linhas da tabela).
 15. "Preço médio", "preço médio de venda" e "preço médio por unidade" significam preco_medio_praticado: receita_bruta dividida por quantidade_vendida (não é a receita líquida nem o preço de tabela).
-16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.'
+16. "Desconto médio" ou "% de desconto" significa desconto_medio_pct: descontos sobre receita_bruta (nunca sobre receita_liquida), em %.
+17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
-Recuse pedidos de orientação fiscal ou tributária real e explique que as alíquotas do kit são ilustrativas.'
+Recuse pedidos de orientação fiscal ou tributária real e explique que as alíquotas do kit são ilustrativas. Perguntas sobre os impostos e a carga tributária das vendas da Loja Exemplo estão no escopo: responda com os dados da view.'
 
 -- >>> VERIFIED QUERIES (gerado por eval/gerar_sql.py a partir de eval/perguntas.yaml) >>>
 AI_VERIFIED_QUERIES (
@@ -553,6 +558,18 @@ AI_VERIFIED_QUERIES (
         WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
         GROUP BY p.categoria
         ORDER BY desconto_medio_pct DESC
+    '
+    ),
+    guia_carga_tributaria_canal_2024 AS (
+        QUESTION 'Qual a carga tributária percentual por canal de venda em 2024?'
+        SQL '
+        SELECT
+          canal,
+          ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY canal
+        ORDER BY carga_tributaria_pct DESC
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -863,6 +880,15 @@ AI_VERIFIED_QUERIES (
         SQL '
         SELECT
           ROUND(SUM(valor_desconto_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS desconto_medio_pct
+        FROM __vendas
+        WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_33_carga_tributaria_2025 AS (
+        QUESTION 'Qual foi a carga tributária percentual em 2025?'
+        SQL '
+        SELECT
+          ROUND(SUM(valor_impostos_item) / NULLIF(SUM(receita_bruta_item), 0) * 100, 2) AS carga_tributaria_pct
         FROM __vendas
         WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
     '
