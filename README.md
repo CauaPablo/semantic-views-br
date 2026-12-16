@@ -18,8 +18,8 @@ Pergunta "qual foi o faturamento de 2025?" para três pessoas da empresa e você
 
 - Dados sintéticos de um varejo fictício (a "Loja Exemplo"), gerados por SQL com semente fixa: todo mundo obtém os mesmos números
 - Pipeline com Dynamic Tables: RAW → SILVER → GOLD, com a regra de receita líquida na GOLD
-- Semantic View `SVBR_DEMO.SEMANTIC.VENDAS_BR` com 19 métricas, sinônimos em português, instruções personalizadas e 39 verified queries
-- 26 perguntas de avaliação com gabarito (diretas, sinônimos, armadilhas de regra de negócio e rankings) e o script que mede a acurácia
+- Semantic View `SVBR_DEMO.SEMANTIC.VENDAS_BR` com 27 métricas, sinônimos em português, instruções personalizadas e 57 verified queries
+- 35 perguntas de avaliação com gabarito (diretas, sinônimos, armadilhas de regra de negócio e rankings) e o script que mede a acurácia
 - Um Cortex Agent pronto para o Snowflake CoWork
 - Lint de SQL (SQLFluff, dialeto `snowflake`) no CI
 
@@ -83,7 +83,7 @@ Detalhes, decisões e o porquê de cada camada em [docs/arquitetura.md](docs/arq
 | `00_setup.sql` | role, warehouse X-SMALL, database `SVBR_DEMO`, schemas | segundos |
 | `01_dados_sinteticos.sql` | gera ~15 mil notas e ~52 mil itens com semente fixa | 1 a 2 min |
 | `02_pipeline.sql` | Dynamic Tables até a GOLD + checagem de fechamento | 1 a 2 min |
-| `03_semantic_view.sql` | Semantic View `VENDAS_BR` com as 39 verified queries | segundos |
+| `03_semantic_view.sql` | Semantic View `VENDAS_BR` com as 57 verified queries | segundos |
 | `04_verified_queries.sql` | gabarito: a resposta certa de cada pergunta, direto na GOLD | segundos |
 | `05_avaliacao.sql` | roda a avaliação do Cortex Analyst (opcional) | 5 a 15 min |
 | `06_agente.sql` | cria o Cortex Agent e testa por SQL | segundos |
@@ -91,6 +91,29 @@ Detalhes, decisões e o porquê de cada camada em [docs/arquitetura.md](docs/arq
 4. Faça a primeira pergunta: no Snowsight, em **AI & ML » Cortex Analyst**, escolha `VENDAS_BR` e pergunte *"Qual foi o faturamento líquido em 2025?"*. Compare com a linha `aval_07` do `04_verified_queries.sql`.
 
 O fim do `02_pipeline.sql` mostra o fechamento por ano. As colunas `DIF_LIQUIDA` e `DIF_DEDUCOES` precisam dar zero. Se não derem, abra uma issue.
+
+## Validação
+
+Execução real em 14/12/2026, numa conta Azure Brazil South sem inferência cross-region, a partir do commit `d1ea6c3`:
+
+| Arquivo | Status |
+|---|---|
+| `00_setup.sql` | ✅ validado em 14/12/2026: rodou sem erro e sem alteração no SQL |
+| `01_dados_sinteticos.sql` | ✅ validado em 14/12/2026: rodou sem erro e sem alteração no SQL |
+| `02_pipeline.sql` | ✅ validado em 14/12/2026: `DIF_LIQUIDA` e `DIF_DEDUCOES` = 0 em 2024 e 2025 |
+| `03_semantic_view.sql` | ✅ validado em 14/12/2026: o `CREATE SEMANTIC VIEW` passou sem alteração no SQL |
+| `04_verified_queries.sql` | ✅ validado em 14/12/2026: rodou sem erro e sem alteração no SQL |
+| `05_avaliacao.sql` | ⏳ ainda não validado |
+| `06_agente.sql` | ⏳ ainda não validado |
+
+Como a semente é fixa, quem rodar o kit tem que chegar exatamente nestes valores de receita líquida (consulta `aval_07` do `04` para 2025, e a mesma consulta com o período de 2024):
+
+| Ano | Receita líquida |
+|---|---:|
+| 2024 | R$ 42.593.387,22 |
+| 2025 | R$ 47.233.239,28 |
+
+Se o seu número for diferente, abra uma issue com a região da conta e o resultado do fechamento do `02`.
 
 ## Teste no CoWork
 
@@ -113,7 +136,7 @@ As respostas certas das quatro primeiras estão no `04_verified_queries.sql` (`a
 
 A acurácia geral, por tipo de pergunta e a lista do que falhou ficam em [eval/RESULTADOS.md](eval/RESULTADOS.md). Lá só entra número de rodada real; enquanto a tabela estiver vazia, o kit não foi avaliado.
 
-Como a avaliação funciona: no Cortex Analyst, o conjunto de avaliação são as verified queries da própria view. As 26 perguntas de avaliação ficam na view junto com as 13 de guia, e o `eval/analyst_evaluation_config.yaml` seleciona as 26. Durante a rodada a Snowflake tira essas 26 de uma cópia temporária da view, então elas não "colam" a resposta. Uma verified query guia **ou** serve de gabarito, nunca as duas na mesma rodada.
+Como a avaliação funciona: no Cortex Analyst, o conjunto de avaliação são as verified queries da própria view. As 35 perguntas de avaliação ficam na view junto com as 22 de guia, e o `eval/analyst_evaluation_config.yaml` seleciona as 35. Durante a rodada a Snowflake tira essas 35 de uma cópia temporária da view, então elas não "colam" a resposta. Uma verified query guia **ou** serve de gabarito, nunca as duas na mesma rodada.
 
 ## Regras de negócio
 
@@ -130,7 +153,7 @@ Tem uma métrica que todo varejo brasileiro calcula e ninguém define igual? Ina
 - Tudo roda num warehouse X-SMALL com `AUTO_SUSPEND = 60`: ele desliga sozinho depois de um minuto parado. X-SMALL consome 1 crédito por hora ligado.
 - Tudo fica dentro do database `SVBR_DEMO`.
 - As Dynamic Tables da GOLD têm `TARGET_LAG = '1 day'`. Os dados são estáticos, então quase não há o que atualizar; para zerar, o fim do `02_pipeline.sql` tem os `ALTER DYNAMIC TABLE ... SUSPEND`.
-- **Cortex consome créditos**: cada pergunta ao Analyst ou ao agente, e cada rodada de avaliação (26 perguntas + o modelo juiz). Use conta trial e acompanhe o consumo.
+- **Cortex consome créditos**: cada pergunta ao Analyst ou ao agente, e cada rodada de avaliação (35 perguntas + o modelo juiz). Use conta trial e acompanhe o consumo.
 - Para apagar tudo: rode o [`sql/99_cleanup.sql`](sql/99_cleanup.sql). Ele derruba o database, o warehouse e a role.
 
 ## Status dos recursos usados
@@ -160,12 +183,15 @@ O kit não usa nada marcado como preview privado. Se algum desses itens aparecer
 - **Dados param em 31/12/2025.** "Último trimestre" é contado a partir dessa data, por instrução na Semantic View. Se o modelo ignorar a instrução e usar a data de hoje, a resposta vem vazia; é uma das coisas que a avaliação pega.
 - **Uma linha por item.** Contar notas exige `COUNT(DISTINCT)`; a métrica `notas_emitidas` já faz isso, mas um SQL gerado fora da view pode errar.
 - **A nota da avaliação depende de um juiz LLM** (`sql_correctness` v3). Ela compara resultados, mas versões diferentes do juiz não são comparáveis entre si.
-- **Alguns pontos de sintaxe não têm exemplo na doc** e estão marcados com `TODO(verificar)` nos arquivos SQL (procure por essa string). Até alguém rodar numa conta real e confirmar, trate como não testados. O [roteiro da primeira rodada](docs/rodada-trial.md) diz o que tentar em cada um.
+- **Avaliação e agente ainda não validados.** Os scripts `00` a `04` rodaram sem alteração numa conta real em 14/12/2026 (ver [Validação](#validação)). O `05` e o `06` ainda não foram executados, e a tabela do [eval/RESULTADOS.md](eval/RESULTADOS.md) continua vazia.
+- **Pontos que só a avaliação ou o agente confirmam** estão marcados com `TODO(verificar)` (procure por essa string): o JOIN entre tabelas lógicas no SQL das verified queries (`03`), o `analyst_name` e a leitura dos resultados da avaliação (`05` e `eval/analyst_evaluation_config.yaml`), e a especificação do agente (`06`). O [roteiro da primeira rodada](docs/rodada-trial.md) diz o que tentar em cada um.
 - O agente responde só pelo Cortex Analyst. Não há busca em documentos (Cortex Search) nesta versão.
 
 ## English
 
-**semantic-views-br** is an open source kit of Snowflake Semantic Views for Brazilian sales metrics. Text-to-SQL without a governed semantic layer gets local business rules wrong: in Brazil, net revenue ("receita líquida") is gross revenue minus sales taxes (ICMS, PIS, COFINS), returns and discounts, and people use "faturamento", "receita" and "venda" interchangeably. The kit generates deterministic synthetic retail data in SQL, builds a RAW → SILVER → GOLD pipeline with Dynamic Tables, defines the metrics once in a Semantic View with Portuguese synonyms, custom instructions and 39 verified queries, measures Cortex Analyst accuracy on 26 held-out questions, and ships a Cortex Agent for Snowflake CoWork. Tax rates are illustrative only, not tax guidance.
+**semantic-views-br** is an open source kit of Snowflake Semantic Views for Brazilian sales metrics. Text-to-SQL without a governed semantic layer gets local business rules wrong: in Brazil, net revenue ("receita líquida") is gross revenue minus sales taxes (ICMS, PIS, COFINS), returns and discounts, and people use "faturamento", "receita" and "venda" interchangeably. The kit generates deterministic synthetic retail data in SQL, builds a RAW → SILVER → GOLD pipeline with Dynamic Tables, defines the metrics once in a Semantic View with Portuguese synonyms, custom instructions and 57 verified queries, measures Cortex Analyst accuracy on 35 held-out questions, and ships a Cortex Agent for Snowflake CoWork. Tax rates are illustrative only, not tax guidance.
+
+Validation: scripts `00`–`04` ran unchanged on a real account (Azure Brazil South) on 2026-12-14, with net revenue of R$ 42,593,387.22 for 2024 and R$ 47,233,239.28 for 2025. The evaluation (`05`) and the agent (`06`) have not been run yet.
 
 ### Quickstart
 
