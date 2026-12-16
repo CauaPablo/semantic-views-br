@@ -330,7 +330,7 @@ avaliacao:
 
   - id: aval_26_taxa_cancelamento_2025
     tipo: armadilha
-    pergunta: "Qual foi a taxa de cancelamento em 2025?"
+    pergunta: "Qual foi a taxa de cancelamento, em valor, em 2025?"
     sql: |
       SELECT
         ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)

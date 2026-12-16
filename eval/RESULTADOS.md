@@ -2,6 +2,9 @@
 
 > **Nenhum número aqui é inventado.** Esta página é um modelo: os campos vazios são preenchidos
 > com a saída real do `sql/05_avaliacao.sql`. Enquanto estiverem vazios, o kit ainda não foi avaliado.
+>
+> **Status em 14/12/2026:** a avaliação do Cortex Analyst ainda não foi rodada. Os scripts `00` a
+> `04` foram validados numa conta real (ver [Validação](../README.md#validação) no README).
 
 ## Como gerar
 
@@ -69,7 +72,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_17` | armadilha | Quanto pagamos de ICMS em 2025? | | |
 | `aval_18` | armadilha | Quantas notas foram canceladas em 2025? | | |
 | `aval_19` | armadilha | Qual foi o total de descontos concedidos em 2025? | | |
-| `aval_26` | armadilha | Qual foi a taxa de cancelamento em 2025? | | |
+| `aval_26` | armadilha | Qual foi a taxa de cancelamento, em valor, em 2025? | | |
 | `aval_20` | ranking_comparacao | Quais as top 5 categorias por margem no Nordeste em 2025? | | |
 | `aval_21` | ranking_comparacao | Quais os 5 estados com maior receita líquida em 2025? | | |
 | `aval_22` | ranking_comparacao | Quanto a receita líquida cresceu de 2024 para 2025, em percentual? | | |

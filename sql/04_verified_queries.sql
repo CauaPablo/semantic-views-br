@@ -8,6 +8,11 @@
 -- traduzidas para as tabelas físicas da GOLD: rode no worksheet para ver a
 -- resposta certa de cada pergunta antes de perguntar ao Cortex Analyst.
 --
+-- Valores esperados (semente fixa; conferidos numa conta real em 14/12/2026):
+--   aval_07 (receita líquida de 2025) = R$ 47.233.239,28
+--   receita líquida total de 2024     = R$ 42.593.387,22
+-- Se a sua conta der outro número, confira o fechamento no fim do 02.
+--
 -- Doc: https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository
 -- =============================================================================
 
@@ -287,7 +292,7 @@ FROM SVBR_DEMO.GOLD.FATO_VENDAS
 WHERE data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
 
 -- aval_26_taxa_cancelamento_2025 [armadilha]
--- Qual foi a taxa de cancelamento em 2025?
+-- Qual foi a taxa de cancelamento, em valor, em 2025?
 SELECT
     ROUND(SUM(vl_cancelado) / NULLIF(SUM(vl_receita_bruta) + SUM(vl_cancelado), 0) * 100, 2)
         AS taxa_cancelamento_pct

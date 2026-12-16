@@ -23,17 +23,17 @@
 --   https://docs.snowflake.com/en/user-guide/views-semantic/querying
 --   https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations
 --
--- TODO(verificar): pontos que a doc não mostra com exemplo e precisam do
--- primeiro CREATE numa conta real:
---   1. COUNT(DISTINCT IFF(...)) como expressão de métrica (a doc só exige
---      "an aggregate function"; não há exemplo com COUNT DISTINCT).
---   2. JOIN explícito entre tabelas lógicas (__vendas JOIN __ufs) no SQL das
---      verified queries. A doc de VQ só mostra consulta numa tabela lógica.
---   3. Aspas simples dentro do SQL das VQs escapadas como '' (regra geral de
---      string literal do Snowflake; a doc de AI_VERIFIED_QUERIES não comenta).
---   4. Dimensões com o mesmo nome em tabelas lógicas diferentes
---      (vendas.cliente_id e clientes.cliente_id; idem produto_id). Elas existem
---      para o JOIN das VQs; se o CREATE reclamar, renomeie o lado de vendas.
+-- Validado numa conta real em 14/12/2026: o CREATE SEMANTIC VIEW passou sem
+-- alteração, o que confirma três pontos que a doc não mostrava com exemplo:
+-- COUNT(DISTINCT IFF(...)) como expressão de métrica, aspas simples escapadas
+-- como '' no SQL das VQs e dimensões com o mesmo nome em tabelas lógicas
+-- diferentes (vendas.cliente_id e clientes.cliente_id; idem produto_id).
+--
+-- TODO(verificar): JOIN explícito entre tabelas lógicas (__vendas JOIN __ufs)
+-- no SQL das verified queries. O CREATE passou, mas a doc não diz se ele
+-- executa o SQL das VQs; quem confirma é a avaliação do 05 (que usa as VQs
+-- como gabarito) ou uma pergunta ao Cortex Analyst. A doc de VQ só mostra
+-- consulta numa tabela lógica.
 --
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
@@ -300,7 +300,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 6. Perguntas por estado usam uf_destino (sigla). Perguntas por região usam regiao da tabela ufs.
 7. Arredonde valores em reais para 2 casas decimais. Percentuais e taxas são multiplicados por 100.
 8. Nomes de canal: Loja física, E-commerce, Marketplace. Nomes de mês são minúsculos (janeiro, fevereiro...).
-9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.'
+9. "Margem" ou "lucro" sem qualificador significam margem_bruta em reais. Use margem_bruta_pct só quando a pergunta pedir percentual.
+10. "Taxa de cancelamento" é em valor: valor_cancelado / (receita_bruta + valor_cancelado) * 100 (métrica taxa_cancelamento_pct). Não confunda com notas_canceladas, que é a quantidade de notas.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -622,7 +623,7 @@ AI_VERIFIED_QUERIES (
     '
     ),
     aval_26_taxa_cancelamento_2025 AS (
-        QUESTION 'Qual foi a taxa de cancelamento em 2025?'
+        QUESTION 'Qual foi a taxa de cancelamento, em valor, em 2025?'
         SQL '
         SELECT
           ROUND(SUM(valor_cancelado_item) / NULLIF(SUM(receita_bruta_item) + SUM(valor_cancelado_item), 0) * 100, 2)
