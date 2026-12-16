@@ -22,14 +22,14 @@
 | Versão do kit (tag) | |
 | Métrica / versão do juiz | `sql_correctness` v3 |
 | Região da conta / cross-region | |
-| Verified queries de guia na view | 26 |
-| Perguntas avaliadas | 36 |
+| Verified queries de guia na view | 27 |
+| Perguntas avaliadas | 37 |
 
 ## Acurácia geral
 
 | | Perguntas | Acertos | Acurácia |
 |---|---:|---:|---:|
-| **Total** | 36 | | |
+| **Total** | 37 | | |
 
 ## Acurácia por tipo de pergunta
 
@@ -38,7 +38,7 @@
 | direta | métrica e período explícitos, clientes ativos | 9 | | |
 | sinonimo | "faturamento", "quanto vendemos", "lucro bruto", "pedidos" | 8 | | |
 | armadilha | bruta × líquida, canceladas, taxa de cancelamento, devoluções, ICMS, descontos, recorrência de clientes | 11 | | |
-| ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 8 | | |
+| ranking_comparacao | top N, crescimento ano a ano, melhor mês, PF × PJ | 9 | | |
 
 ## Perguntas que falharam
 
@@ -89,6 +89,7 @@ Semantic View (sinônimo, comentário, instrução ou verified query de guia).
 | `aval_34` | armadilha | Qual foi o markup da loja em 2025? | | |
 | `aval_35` | ranking_comparacao | Qual a participação percentual de cada categoria de produto na receita líquida de 2025? | | |
 | `aval_36` | ranking_comparacao | Quais categorias estão na classe A da curva ABC de receita líquida em 2025? | | |
+| `aval_37` | ranking_comparacao | Os 20% maiores clientes respondem por qual fatia da receita líquida de 2025? | | |
 
 ## Histórico
 

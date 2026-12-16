@@ -32,7 +32,7 @@ PR já marca o item com `[x]`.
 - [x] 11 Crescimento mês contra mês e ano contra ano como verified queries de guia
 - [x] 12 Receita líquida acumulada no ano (YTD) como verified query de guia
 - [x] 13 Curva ABC de produtos (verified query: classe A/B/C por receita líquida acumulada)
-- [ ] 14 Concentração de receita: % da receita nos top 10% clientes
+- [x] 14 Concentração de receita: % da receita nos top 10% clientes
 
 ## Dimensões e semântica
 

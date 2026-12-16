@@ -51,6 +51,11 @@ Convenções que a Semantic View vai assumir:
   líquida total do mesmo período × 100. Não é métrica da Semantic View: o total precisa de função de
   janela (`SUM(SUM(...)) OVER ()`), então ela vive nas verified queries `guia_participacao_canal_2024`
   e `aval_35_participacao_categoria_2025` e na instrução 10 do `AI_SQL_GENERATION`.
+- **Concentração de receita** (verified queries `guia_concentracao_top10_clientes_2024` e
+  `aval_37`): participação da receita líquida dos N% maiores clientes na receita líquida total do
+  período. Só entram clientes com receita líquida positiva no período; o corte é
+  `CEIL(clientes ativos × N%)` clientes, ordenados por receita líquida decrescente (desempate por
+  `cliente_id`). Não é métrica da view: é consulta de guia, porque depende de ranking e janela.
 
 ## Alíquotas ilustrativas
 

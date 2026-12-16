@@ -53,6 +53,10 @@
 -- TODO(verificar): CTE e janelas (SUM() OVER) no SQL das VQs da curva ABC
 -- (guia_curva_abc_produtos_2024 e aval_36). Só o 05 confirma.
 --
+-- TODO(verificar): CTE, ROW_NUMBER() OVER, COUNT_IF e HAVING no SQL das VQs de
+-- concentração de receita (guia_concentracao_top10_clientes_2024 e aval_37).
+-- Só o 05 confirma.
+--
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
 -- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
@@ -357,7 +361,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 17. "Carga tributária" ou "% de impostos" significa carga_tributaria_pct: impostos_sobre_venda sobre receita_bruta (nunca sobre receita_liquida), em %. Valores ilustrativos, não use como referência fiscal.
 18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.
 19. "Participação", "share", "peso" ou "quanto representa" da receita líquida por canal, estado, região ou categoria é a receita líquida do grupo dividida pela receita líquida total do mesmo período, vezes 100: SUM(receita_liquida_item) / SUM(SUM(receita_liquida_item)) OVER () * 100. Nunca filtre o total pelo grupo.
-20. Curva ABC: ordene os itens por receita_liquida decrescente e acumule a participação na receita do período. Classe A é o item cuja participação acumulada ANTES dele é menor que 80% (o item que cruza 80% entra na A); classe B, o mesmo com 95%; o resto é C.'
+20. Curva ABC: ordene os itens por receita_liquida decrescente e acumule a participação na receita do período. Classe A é o item cuja participação acumulada ANTES dele é menor que 80% (o item que cruza 80% entra na A); classe B, o mesmo com 95%; o resto é C.
+21. Concentração de receita ("os N% maiores clientes respondem por quanto"): considere só clientes com receita_liquida positiva no período, ordene por receita_liquida decrescente (desempate por cliente_id), pegue os CEIL(total de clientes × N%) primeiros e divida a receita deles pela receita de todos esses clientes, em %.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -710,6 +715,33 @@ AI_VERIFIED_QUERIES (
           END AS classe_abc
         FROM acumulado
         ORDER BY receita_liquida DESC, produto_id
+    '
+    ),
+    guia_concentracao_top10_clientes_2024 AS (
+        QUESTION 'Qual a concentração de receita: quanto da receita líquida de 2024 vem dos 10% maiores clientes?'
+        SQL '
+        WITH por_cliente AS (
+          SELECT
+            cliente_id,
+            SUM(receita_liquida_item) AS receita_liquida
+          FROM __vendas
+          WHERE data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+          GROUP BY cliente_id
+          HAVING SUM(receita_liquida_item) > 0
+        ),
+        ranqueado AS (
+          SELECT
+            receita_liquida,
+            ROW_NUMBER() OVER (ORDER BY receita_liquida DESC, cliente_id) AS posicao,
+            COUNT(*) OVER () AS total_clientes
+          FROM por_cliente
+        )
+        SELECT
+          MAX(total_clientes) AS clientes_ativos,
+          COUNT_IF(posicao <= CEIL(total_clientes * 0.10)) AS clientes_no_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)), 2) AS receita_liquida_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
+        FROM ranqueado
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -1082,6 +1114,33 @@ AI_VERIFIED_QUERIES (
         FROM acumulado
         WHERE (receita_acumulada - receita_liquida) / NULLIF(receita_total, 0) < 0.80
         ORDER BY receita_liquida DESC, categoria
+    '
+    ),
+    aval_37_concentracao_top20_clientes_2025 AS (
+        QUESTION 'Os 20% maiores clientes respondem por qual fatia da receita líquida de 2025?'
+        SQL '
+        WITH por_cliente AS (
+          SELECT
+            cliente_id,
+            SUM(receita_liquida_item) AS receita_liquida
+          FROM __vendas
+          WHERE data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+          GROUP BY cliente_id
+          HAVING SUM(receita_liquida_item) > 0
+        ),
+        ranqueado AS (
+          SELECT
+            receita_liquida,
+            ROW_NUMBER() OVER (ORDER BY receita_liquida DESC, cliente_id) AS posicao,
+            COUNT(*) OVER () AS total_clientes
+          FROM por_cliente
+        )
+        SELECT
+          MAX(total_clientes) AS clientes_ativos,
+          COUNT_IF(posicao <= CEIL(total_clientes * 0.20)) AS clientes_no_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)), 2) AS receita_liquida_topo,
+          ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
+        FROM ranqueado
     '
     )
 )
