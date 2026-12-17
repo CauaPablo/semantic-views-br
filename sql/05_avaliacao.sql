@@ -4,13 +4,13 @@
 --
 -- Como funciona (doc de Cortex Analyst evaluations):
 --   - O conjunto de avaliação são as verified queries da própria view. O
---     eval/analyst_evaluation_config.yaml seleciona as 37 do grupo "avaliacao".
---   - Durante a rodada, a Snowflake tira essas 37 de uma cópia temporária da
---     view; as 27 de "guia" continuam guiando. O Analyst gera o SQL de cada
+--     eval/analyst_evaluation_config.yaml seleciona as 39 do grupo "avaliacao".
+--   - Durante a rodada, a Snowflake tira essas 39 de uma cópia temporária da
+--     view; as 29 de "guia" continuam guiando. O Analyst gera o SQL de cada
 --     pergunta e um juiz LLM compara o RESULTADO com o do gabarito.
 --   - A rodada roda em tasks, em segundo plano. Leva alguns minutos.
 --
--- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 37 perguntas
+-- Custo: cada pergunta chama o Cortex Analyst e o modelo juiz. 39 perguntas
 -- consomem créditos de Cortex. Rode numa conta trial.
 --
 -- Docs consultadas:
@@ -308,6 +308,16 @@ FROM (
         'aval_37_concentracao_top20_clientes_2025',
         'ranking_comparacao',
         'Os 20% maiores clientes respondem por qual fatia da receita líquida de 2025?'
+    ),
+    (
+        'aval_38_receita_fim_de_semana_pct_2025',
+        'direta',
+        'Qual percentual da receita líquida de 2025 foi vendido em sábados e domingos?'
+    ),
+    (
+        'aval_39_semana_maior_receita_2025',
+        'ranking_comparacao',
+        'Qual foi a semana do ano com maior receita líquida em 2025? Considere só os dias de 2025.'
     )
     -- <<< PERGUNTAS <<<
 );

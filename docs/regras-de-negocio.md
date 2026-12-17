@@ -31,6 +31,8 @@ modelo, não a regra.
 | Carga tributária % | Impostos sobre venda ÷ receita bruta × 100 (base é a bruta, não a líquida). Alíquotas ilustrativas, não use como referência fiscal | calculado na Semantic View |
 | Curva ABC | Itens em ordem decrescente de receita líquida, com participação acumulada. A: participação acumulada antes do item < 80% (quem cruza os 80% é A); B: o mesmo com 95%; C: o resto | verified query |
 | Markup | Receita líquida ÷ CMV, em múltiplo (1,8 = vende por 1,8 vez o custo; não é percentual nem a margem) | calculado na Semantic View |
+| Semana do ano | Semana ISO (segunda a domingo), de 1 a 53. Agrupe por `ano_semana` (AAAA-SNN, com o ano ISO), não por ano + número da semana: os primeiros e últimos dias do ano podem cair na semana do ano vizinho. Filtrando por período, as semanas das pontas contam só os dias dentro do período | dimensões `semana_do_ano` e `ano_semana` da `DIM_CALENDARIO` (calculadas no `02`) |
+| Fim de semana | Sábado e domingo (`fim_de_semana = TRUE`); dia útil é de segunda a sexta, sem tratar feriados | dimensão `fim_de_semana` |
 
 Na GOLD as colunas têm prefixo técnico (`VL_` = valor em R$, `QT_` = quantidade). Os nomes de
 negócio (`receita_liquida`, `margem_bruta`, `ticket_medio`...) existem só na Semantic View.
