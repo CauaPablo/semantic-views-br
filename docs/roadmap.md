@@ -36,7 +36,7 @@ PR já marca o item com `[x]`.
 
 ## Dimensões e semântica
 
-- [ ] 15 Dimensão semana do ano e flag de fim de semana no calendário
+- [x] 15 Dimensão semana do ano e flag de fim de semana no calendário
 - [ ] 16 Faixa de preço do produto como dimensão (baixa/média/alta)
 - [ ] 17 Faixa de ticket da nota como dimensão
 - [ ] 18 Mais sinônimos regionais em português para métricas e dimensões (revisão completa)

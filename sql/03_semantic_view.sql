@@ -57,6 +57,12 @@
 -- concentração de receita (guia_concentracao_top10_clientes_2024 e aval_37).
 -- Só o 05 confirma.
 --
+-- TODO(verificar): WEEKISO, YEAROFWEEKISO e LPAD na DIM_CALENDARIO (02) e as
+-- dimensões semana_do_ano e ano_semana na view. A doc lista as funções ISO
+-- (sql-reference/functions/year); quem confirma é o 02 rodando numa conta e o
+-- 03 compilando. O GROUP BY ano_semana e o filtro por fim_de_semana nas VQs
+-- (guia_receita_por_semana_jan_2024, aval_39) só o 05 confirma.
+--
 -- Nomes: fatos terminam em _item e apontam para as colunas vl_/qt_ da GOLD;
 -- métricas usam o nome de negócio (receita_liquida, margem_bruta...). Nenhuma
 -- expressão semântica tem o mesmo nome de uma coluna que outra expressão usa,
@@ -226,7 +232,14 @@ DIMENSIONS (
     WITH SYNONYMS = ('dia da semana')
     COMMENT = 'Nome do dia da semana em português.',
     calendario.fim_de_semana AS fim_de_semana
-    COMMENT = 'TRUE para sábado e domingo.'
+    WITH SYNONYMS = ('final de semana', 'sábado e domingo')
+    COMMENT = 'TRUE para sábado e domingo; FALSE de segunda a sexta (dia útil, sem considerar feriados).',
+    calendario.semana_do_ano AS semana_do_ano
+    WITH SYNONYMS = ('número da semana', 'semana ISO')
+    COMMENT = 'Número da semana ISO, de 1 a 53 (semana de segunda a domingo). Para agrupar por semana use ano_semana, porque os primeiros e últimos dias do ano podem cair na semana ISO do ano vizinho.',
+    calendario.ano_semana AS ano_semana
+    WITH SYNONYMS = ('semana/ano', 'semana do ano e ano')
+    COMMENT = 'Ano e semana ISO no formato AAAA-SNN, por exemplo 2025-S07. O ano é o ano ISO da semana, que pode diferir do ano da data nos primeiros e últimos dias do ano.'
 )
 
 METRICS (
@@ -362,7 +375,8 @@ AI_SQL_GENERATION 'Você responde perguntas sobre as vendas da Loja Exemplo, um 
 18. "Markup" é receita_liquida dividida por cmv, um múltiplo (por exemplo 1,8), e não é multiplicado por 100. Não confunda com margem_bruta_pct, que divide pela receita líquida.
 19. "Participação", "share", "peso" ou "quanto representa" da receita líquida por canal, estado, região ou categoria é a receita líquida do grupo dividida pela receita líquida total do mesmo período, vezes 100: SUM(receita_liquida_item) / SUM(SUM(receita_liquida_item)) OVER () * 100. Nunca filtre o total pelo grupo.
 20. Curva ABC: ordene os itens por receita_liquida decrescente e acumule a participação na receita do período. Classe A é o item cuja participação acumulada ANTES dele é menor que 80% (o item que cruza 80% entra na A); classe B, o mesmo com 95%; o resto é C.
-21. Concentração de receita ("os N% maiores clientes respondem por quanto"): considere só clientes com receita_liquida positiva no período, ordene por receita_liquida decrescente (desempate por cliente_id), pegue os CEIL(total de clientes × N%) primeiros e divida a receita deles pela receita de todos esses clientes, em %.'
+21. Concentração de receita ("os N% maiores clientes respondem por quanto"): considere só clientes com receita_liquida positiva no período, ordene por receita_liquida decrescente (desempate por cliente_id), pegue os CEIL(total de clientes × N%) primeiros e divida a receita deles pela receita de todos esses clientes, em %.
+22. "Semana" e "semana do ano" são a semana ISO (segunda a domingo). Para agrupar ou ranquear por semana use ano_semana (nunca ano com semana_do_ano, que mistura semanas de anos diferentes) e filtre o período por data_emissao: as semanas das pontas contam só os dias dentro do período pedido. "Fim de semana" e "final de semana" são fim_de_semana = TRUE (sábado e domingo); "dia útil" é fim_de_semana = FALSE, sem tratar feriados.'
 
 AI_QUESTION_CATEGORIZATION 'Esta Semantic View responde só sobre vendas, receitas, deduções, impostos sobre venda, devoluções, margem, clientes e produtos da Loja Exemplo.
 Recuse perguntas fora desse escopo (por exemplo RH, finanças pessoais, previsão do tempo) e diga que só responde sobre as vendas da Loja Exemplo.
@@ -742,6 +756,32 @@ AI_VERIFIED_QUERIES (
           ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)), 2) AS receita_liquida_topo,
           ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
         FROM ranqueado
+    '
+    ),
+    guia_receita_dia_util_fim_de_semana_2024 AS (
+        QUESTION 'Qual a receita líquida de dias úteis e de fim de semana em 2024?'
+        SQL '
+        SELECT
+          c.fim_de_semana,
+          ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-12-31''
+        GROUP BY c.fim_de_semana
+        ORDER BY c.fim_de_semana
+    '
+    ),
+    guia_receita_por_semana_jan_2024 AS (
+        QUESTION 'Qual a receita líquida por semana do ano em janeiro de 2024?'
+        SQL '
+        SELECT
+          c.ano_semana,
+          ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE v.data_emissao BETWEEN ''2024-01-01'' AND ''2024-01-31''
+        GROUP BY c.ano_semana
+        ORDER BY c.ano_semana
     '
     ),
     aval_01_receita_liquida_2025 AS (
@@ -1141,6 +1181,30 @@ AI_VERIFIED_QUERIES (
           ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)), 2) AS receita_liquida_topo,
           ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
         FROM ranqueado
+    '
+    ),
+    aval_38_receita_fim_de_semana_pct_2025 AS (
+        QUESTION 'Qual percentual da receita líquida de 2025 foi vendido em sábados e domingos?'
+        SQL '
+        SELECT
+          ROUND(SUM(IFF(c.fim_de_semana, v.receita_liquida_item, 0)) / NULLIF(SUM(v.receita_liquida_item), 0) * 100, 2) AS receita_fim_de_semana_pct
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+    '
+    ),
+    aval_39_semana_maior_receita_2025 AS (
+        QUESTION 'Qual foi a semana do ano com maior receita líquida em 2025? Considere só os dias de 2025.'
+        SQL '
+        SELECT
+          c.ano_semana,
+          ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+        FROM __vendas AS v
+        INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+        WHERE v.data_emissao BETWEEN ''2025-01-01'' AND ''2025-12-31''
+        GROUP BY c.ano_semana
+        ORDER BY receita_liquida DESC, c.ano_semana
+        LIMIT 1
     '
     )
 )

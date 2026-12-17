@@ -31,6 +31,7 @@
 --   https://docs.snowflake.com/en/user-guide/dynamic-tables-supported-queries
 --   https://docs.snowflake.com/en/user-guide/dynamic-tables-target-lag
 --   https://docs.snowflake.com/en/sql-reference/sql/alter-dynamic-table
+--   https://docs.snowflake.com/en/sql-reference/functions/year (WEEKISO e YEAROFWEEKISO)
 -- =============================================================================
 
 USE ROLE SVBR_ROLE;
@@ -296,7 +297,9 @@ SELECT
     dia,
     dia_semana,
     nome_dia_semana,
-    fim_de_semana
+    fim_de_semana,
+    WEEKISO(data_calendario) AS semana_do_ano,
+    YEAROFWEEKISO(data_calendario) || '-S' || LPAD(WEEKISO(data_calendario), 2, '0') AS ano_semana
 FROM RAW.CALENDARIO;
 
 -- =============================================================================

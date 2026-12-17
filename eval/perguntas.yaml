@@ -5,8 +5,8 @@
 # são gerados a partir daqui com: python3 eval/gerar_sql.py
 #
 # Dois grupos:
-#   guia       (27) ficam na view para guiar o Cortex Analyst em tempo de execução.
-#   avaliacao  (37) também ficam na view, mas o eval/analyst_evaluation_config.yaml
+#   guia       (29) ficam na view para guiar o Cortex Analyst em tempo de execução.
+#   avaliacao  (39) também ficam na view, mas o eval/analyst_evaluation_config.yaml
 #                   as seleciona como gabarito. Durante a rodada de avaliação, a
 #                   Snowflake remove as selecionadas de uma cópia temporária da view.
 #                   Pela doc, uma VQ guia OU serve de gabarito, nunca as duas coisas.
@@ -370,6 +370,30 @@ guia:
         ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)), 2) AS receita_liquida_topo,
         ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.10), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
       FROM ranqueado
+
+  - id: guia_receita_dia_util_fim_de_semana_2024
+    pergunta: "Qual a receita líquida de dias úteis e de fim de semana em 2024?"
+    sql: |
+      SELECT
+        c.fim_de_semana,
+        ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+      GROUP BY c.fim_de_semana
+      ORDER BY c.fim_de_semana
+
+  - id: guia_receita_por_semana_jan_2024
+    pergunta: "Qual a receita líquida por semana do ano em janeiro de 2024?"
+    sql: |
+      SELECT
+        c.ano_semana,
+        ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-01-31'
+      GROUP BY c.ano_semana
+      ORDER BY c.ano_semana
 
 avaliacao:
   # --- diretas -------------------------------------------------------------
@@ -774,3 +798,27 @@ avaliacao:
         ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)), 2) AS receita_liquida_topo,
         ROUND(SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2) AS participacao_topo_pct
       FROM ranqueado
+
+  - id: aval_38_receita_fim_de_semana_pct_2025
+    tipo: direta
+    pergunta: "Qual percentual da receita líquida de 2025 foi vendido em sábados e domingos?"
+    sql: |
+      SELECT
+        ROUND(SUM(IFF(c.fim_de_semana, v.receita_liquida_item, 0)) / NULLIF(SUM(v.receita_liquida_item), 0) * 100, 2) AS receita_fim_de_semana_pct
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+
+  - id: aval_39_semana_maior_receita_2025
+    tipo: ranking_comparacao
+    pergunta: "Qual foi a semana do ano com maior receita líquida em 2025? Considere só os dias de 2025."
+    sql: |
+      SELECT
+        c.ano_semana,
+        ROUND(SUM(v.receita_liquida_item), 2) AS receita_liquida
+      FROM __vendas AS v
+      INNER JOIN __calendario AS c ON v.data_emissao = c.data_calendario
+      WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+      GROUP BY c.ano_semana
+      ORDER BY receita_liquida DESC, c.ano_semana
+      LIMIT 1

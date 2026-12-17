@@ -366,6 +366,28 @@ SELECT
     ) AS participacao_topo_pct
 FROM ranqueado;
 
+-- guia_receita_dia_util_fim_de_semana_2024
+-- Qual a receita líquida de dias úteis e de fim de semana em 2024?
+SELECT
+    c.fim_de_semana,
+    ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY c.fim_de_semana
+ORDER BY c.fim_de_semana;
+
+-- guia_receita_por_semana_jan_2024
+-- Qual a receita líquida por semana do ano em janeiro de 2024?
+SELECT
+    c.ano_semana,
+    ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+WHERE v.data_emissao BETWEEN '2024-01-01' AND '2024-01-31'
+GROUP BY c.ano_semana
+ORDER BY c.ano_semana;
+
 -- =============================================================================
 -- AVALIAÇÃO (gabarito do 05_avaliacao.sql)
 -- =============================================================================
@@ -721,3 +743,24 @@ SELECT
         SUM(IFF(posicao <= CEIL(total_clientes * 0.20), receita_liquida, 0)) / NULLIF(SUM(receita_liquida), 0) * 100, 2
     ) AS participacao_topo_pct
 FROM ranqueado;
+
+-- aval_38_receita_fim_de_semana_pct_2025 [direta]
+-- Qual percentual da receita líquida de 2025 foi vendido em sábados e domingos?
+SELECT
+    ROUND(SUM(IFF(c.fim_de_semana, v.vl_receita_liquida, 0)) / NULLIF(SUM(v.vl_receita_liquida), 0) * 100, 2)
+        AS receita_fim_de_semana_pct
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31';
+
+-- aval_39_semana_maior_receita_2025 [ranking_comparacao]
+-- Qual foi a semana do ano com maior receita líquida em 2025? Considere só os dias de 2025.
+SELECT
+    c.ano_semana,
+    ROUND(SUM(v.vl_receita_liquida), 2) AS receita_liquida
+FROM SVBR_DEMO.GOLD.FATO_VENDAS AS v
+INNER JOIN SVBR_DEMO.GOLD.DIM_CALENDARIO AS c ON v.data_emissao = c.data_calendario
+WHERE v.data_emissao BETWEEN '2025-01-01' AND '2025-12-31'
+GROUP BY c.ano_semana
+ORDER BY receita_liquida DESC, c.ano_semana ASC
+LIMIT 1;
